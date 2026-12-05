@@ -29,13 +29,13 @@ TicketWise is an Android-first, single-user household expense tracker for Belgiu
 
 | Milestone | Provisional due date | Points | Outcome |
 |---|---:|---:|---|
-| Sprint 1 — Foundation | 2026-12-20 | 26 | Runnable foundation, secure schema, authentication, and localized app shell |
+| Sprint 1 — Foundation | 2026-12-20 | 31 | Runnable foundation, secure schema, authentication, UI/UX design system, and localized app shell |
 | Sprint 2 — Manual expenses | 2027-01-03 | 18 | Manual purchase fallback, history/deletion, and private source uploads |
 | Sprint 3 — Receipt OCR | 2027-01-17 | 26 | Extraction cost/provider exploration, receipt processing, correction workflow, and line-item categories |
 | Sprint 4 — Insights and shopping | 2027-01-31 | 13 | Reconciled metrics and shopping-list essentials |
 | Sprint 5 — Refunds and recurrence | 2027-02-14 | 13 | Linked negative refunds, recurring items, and account deletion |
 | Sprint 6 — Android release hardening | 2027-02-28 | 24 | Belgian benchmark, privacy/security gates, tests, and internal release |
-| **MVP total** | | **120** | |
+| **MVP total** | | **125** | |
 
 Re-plan at every sprint boundary. In particular, schema, authentication, and extraction work may change later sequencing; do not treat the calendar as a fixed-scope/fixed-date promise.
 
@@ -48,6 +48,7 @@ Re-plan at every sprint boundary. In particular, schema, authentication, and ext
 | #3 Implement expense domain schema, private storage, and RLS | 8 | Sprint 1 |
 | #4 Add email magic-link authentication and session handling | 5 | Sprint 1 |
 | #5 Build the localized Android app shell | 5 | Sprint 1 |
+| #28 Explore and establish the TicketWise UI/UX design system | 5 | Sprint 1 |
 | #6 Create and edit manual expenses with line-item amounts | 8 | Sprint 2 |
 | #7 Build expense history, details, and individual deletion | 5 | Sprint 2 |
 | #8 Add receipt image/PDF capture and private uploads | 5 | Sprint 2 |
