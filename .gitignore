@@ -1,0 +1,4 @@
+.fvm/
+node_modules/
+app/config/*.json
+!app/config/example.json
