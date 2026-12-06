@@ -96,6 +96,19 @@ Issue #27 selects the extraction direction and spikes the two permitted A2UI hos
 | #25 | Explore cheaper-alternative recommendations and product matching |
 | #26 | Explore a human-approved retailer shopping agent |
 
+## Next-iteration ideas
+
+These are unrefined possibilities, not committed scope or scheduled work. Refine them into prioritized issues before implementation.
+
+- iPhone support, building on #21.
+- Tablet support, including iPad and Android tablets.
+- Web support, building on #22.
+- Desktop support, building on #23.
+- Vicky Agent handling grocery shopping, building on #26.
+- Widen Receipt, Expense, product-matching, and shopping workflows beyond grocery shops to electronics, furniture, office supplies, and brico/DIY supplies.
+- A Vicky MCP server for approved external tools and integrations.
+- Chat integrations for WhatsApp, Slack, Microsoft Teams, Telegram, and other chat platforms.
+
 ## MVP non-goals
 
 - Multiple Household memberships per user, more than five members, or configurable Household roles.
