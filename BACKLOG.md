@@ -1,91 +1,126 @@
-# TicketWise MVP Backlog
+# Vicky MVP Backlog
 
-TicketWise is an Android-first, single-user household expense tracker for Belgium. The cloud MVP uses Flutter and Supabase; #27 compares Azure AI Document Intelligence with a custom OCR + LLM pipeline before the extraction architecture is finalized. UI localization ships in English, Dutch, and French; amounts are EUR.
+Vicky is an Android-first Household expense product for Belgium. One shared Flutter and Supabase domain supports a conventional Direct experience and an optional Household-paid, per-Member opt-in Vicky Agent. UI localization ships in English, Dutch, and French; amounts are EUR.
+
+Issue #27 selects the extraction direction and spikes the two permitted A2UI hosting topologies before production agent implementation. The discontinued Flutter genui package is not used.
 
 ## Working agreement
 
-- **Sprint length:** two weeks. Dates below are an initial sequence, not a commitment.
-- **Estimates:** relative Fibonacci story points, not hours. Re-estimate after refinement and use observed velocity after each sprint.
-- **Priorities:** P0 is required for the Android MVP; P1 follows platform validation; P2 is discovery or later roadmap work.
-- **Ordering:** dependencies and user value determine order within a sprint. Do not pull an issue into progress before its dependencies and acceptance criteria are ready.
-- **Cadence:** sprint planning at the start, a short daily synchronization, mid-sprint backlog refinement, and review plus retrospective at the end.
+- **Milestones:** dependency-gated outcomes, not fixed dates or fixed-scope promises.
+- **Estimates:** the previous six-sprint calendar and 125-point commitment are retired. Re-estimate only during refinement when useful; old estimates are not carried forward.
+- **Priorities:** P0 is required for the Android internal-testing MVP; P1 follows internal testing or is required before paid public availability; P2 is discovery or later roadmap work.
+- **Ordering:** dependencies and user value determine order. Do not start an issue before its dependencies and acceptance criteria are ready.
+- **Scope:** the first agentic MVP proves core Household workflows in both experiences. Later product lanes remain visible without blocking that proof.
 
 ## Definition of ready
 
 - User value and acceptance criteria are clear.
 - Dependencies are completed or have an agreed testable seam.
-- Privacy, authorization, and data-deletion impact are understood.
-- The issue is estimable and small enough to finish within one sprint.
+- Household role, membership, RLS, authorization, and deletion impact are understood.
+- Agent entitlement, opt-in, private-conversation, Activity entry, and provider-data impact are classified where applicable.
+- Approval, record-version, idempotency, and undo behavior are explicit for every agent write.
+- Generated surfaces have an accessible, localized Direct Flutter fallback.
+- The issue has a testable outcome and any needed timebox.
 
 ## Definition of done
 
 - Acceptance criteria pass and the change is reviewed and merged.
-- Relevant unit, integration, policy, or workflow tests run in CI.
-- User-facing behavior is localized and checked for accessibility.
-- New data access preserves RLS/private-storage guarantees and deletion behavior.
-- Setup, architecture, or known-limit documentation changes when behavior changes.
+- Relevant unit, integration, policy, evaluation, or workflow tests run in CI.
+- Cross-Household and revoked-member access are denied; every agent tool revalidates acting-Member permissions.
+- User-facing behavior is localized and checked for accessibility, including Generated-surface fallback.
+- Financial results are deterministic and generated claims identify supporting Household evidence.
+- Model payloads are minimized and no data is used for cross-Household learning or global model training.
+- New data access preserves RLS, private storage, conversation retention, Activity entry, and deletion guarantees.
+- Setup, architecture, source review dates, or known-limit documentation changes when behavior changes.
 
-## Initial sprint plan
+## Outcome milestones
 
-| Milestone | Provisional due date | Points | Outcome |
-|---|---:|---:|---|
-| Sprint 1 — Foundation | 2026-12-20 | 31 | Runnable foundation, secure schema, authentication, UI/UX design system, and localized app shell |
-| Sprint 2 — Manual expenses | 2027-01-03 | 18 | Manual purchase fallback, history/deletion, and private source uploads |
-| Sprint 3 — Receipt OCR | 2027-01-17 | 26 | Extraction cost/provider exploration, receipt processing, correction workflow, and line-item categories |
-| Sprint 4 — Insights and shopping | 2027-01-31 | 13 | Reconciled metrics and shopping-list essentials |
-| Sprint 5 — Refunds and recurrence | 2027-02-14 | 13 | Linked negative refunds, recurring items, and account deletion |
-| Sprint 6 — Android release hardening | 2027-02-28 | 24 | Belgian benchmark, privacy/security gates, tests, and internal release |
-| **MVP total** | | **125** | |
+| Milestone | Issues | Outcome |
+|---|---|---|
+| **M1 — Foundation and binding decisions** | #1, #2, #27, #28; #29–#31 under #1 | Runnable Flutter/Supabase foundation, canonical glossary and ADR, EU environments, extraction direction, A2UI A/B hosting decision, and design contracts |
+| **M2 — Secure Household shell** | #3–#5, #32 | Authenticated Owner/Member access, one-Household membership, five-person limit, membership lifecycle and audit, Household RLS/private storage, and localized Expenses navigation |
+| **M3 — Complete Direct Household product** | #6–#15 | Shared manual and extracted Expenses, explicit review/confirmation, fixed categories, deterministic metrics, one shared list, Refunds, and recurrence |
+| **M4 — Optional Vicky Agent** | #33–#36 | Manual entitlement and per-Member opt-in, contextual A2UI panel, private conversations, grounded reads/drafts, guarded writes, Activity entries, and undo |
+| **M5 — Data lifecycle, evidence, and Android internal release** | #16–#20 | Account/Household deletion, Belgian extraction evidence, Household and agent privacy/safety gates, accessibility, and reproducible Android internal release |
 
-Re-plan at every sprint boundary. In particular, schema, authentication, and extraction work may change later sequencing; do not treat the calendar as a fixed-scope/fixed-date promise.
+## P0 — Android internal-testing MVP
 
-## P0 — Android MVP
+| Issue | Milestone | Title |
+|---|---|---|
+| #1 | M1 | Bootstrap Vicky Flutter/Supabase foundation and architecture docs |
+| #2 | M1 | Configure EU Supabase, extraction, and agent environments |
+| #27 | M1 | Compare extraction providers and spike the two A2UI hosting options |
+| #28 | M1 | Establish the Vicky design system and agent-panel foundations |
+| #3 | M2 | Implement household expense schema, private storage, and RLS |
+| #4 | M2 | Add member authentication and household-aware sessions |
+| #5 | M2 | Build the localized household Android shell with Expenses navigation |
+| #32 | M2 | Implement household membership lifecycle, roles, and administrative audit |
+| #6 | M3 | Create and edit shared household expenses manually |
+| #7 | M3 | Build shared expense history, details, and individual deletion |
+| #8 | M3 | Add household receipt image/PDF capture and private uploads |
+| #9 | M3 | Integrate approved receipt extraction through Supabase Edge Functions |
+| #10 | M3 | Build extraction review, correction, and financial confirmation |
+| #11 | M3 | Add the fixed line-item taxonomy and household-private corrections |
+| #12 | M3 | Build the household monthly dashboard with deterministic reconciled metrics |
+| #13 | M3 | Implement one shared household shopping list and purchase-history reuse |
+| #14 | M3 | Add linked negative refund expenses to household records |
+| #15 | M3 | Add recurring items to the shared household list |
+| #33 | M4 | Enforce household agent entitlement and per-member opt-in |
+| #34 | M4 | Build the contextual Vicky Agent panel and allowlisted A2UI catalog |
+| #35 | M4 | Implement permission-scoped agent reads, drafts, and grounded insights |
+| #36 | M4 | Implement guarded agent writes, approvals, household activity, and undo |
+| #16 | M5 | Implement account, private-data, and owner-only household deletion |
+| #17 | M5 | Benchmark Belgian receipt extraction and correction workflows |
+| #18 | M5 | Verify household, agent, and provider privacy/security gates |
+| #19 | M5 | Test household collaboration, agent safeguards, calculations, RLS, and accessibility |
+| #20 | M5 | Prepare the Vicky Android internal-testing release |
 
-| Issue | SP | Planned sprint |
-|---|---:|---|
-| #1 Bootstrap Flutter and Supabase project foundation | 5 | Sprint 1 |
-| #2 Configure EU Supabase development environment and secrets | 3 | Sprint 1 |
-| #3 Implement expense domain schema, private storage, and RLS | 8 | Sprint 1 |
-| #4 Add email magic-link authentication and session handling | 5 | Sprint 1 |
-| #5 Build the localized Android app shell | 5 | Sprint 1 |
-| #28 Explore and establish the TicketWise UI/UX design system | 5 | Sprint 1 |
-| #6 Create and edit manual expenses with line-item amounts | 8 | Sprint 2 |
-| #7 Build expense history, details, and individual deletion | 5 | Sprint 2 |
-| #8 Add receipt image/PDF capture and private uploads | 5 | Sprint 2 |
-| #9 Integrate Azure receipt extraction through Supabase Edge Functions | 8 | Sprint 3 |
-| #10 Build extraction review, correction, and confirmation | 8 | Sprint 3 |
-| #11 Add line-item taxonomy and correction-based suggestions | 5 | Sprint 3 |
-| #27 Compare Azure AI costs with a custom OCR + LLM pipeline | 5 | Sprint 3 |
-| #12 Build monthly dashboard with reconciled expense metrics | 8 | Sprint 4 |
-| #13 Implement shopping-list management and purchase-history reuse | 5 | Sprint 4 |
-| #14 Add linked negative refund expenses | 5 | Sprint 5 |
-| #15 Add recurring shopping-list items | 5 | Sprint 5 |
-| #16 Implement full account and data deletion | 3 | Sprint 5 |
-| #17 Benchmark Belgian receipt extraction and evaluate Mindee fallback | 8 | Sprint 6 |
-| #18 Verify privacy, security, and provider public-beta gates | 5 | Sprint 6 |
-| #19 Test critical workflows, calculations, RLS, and accessibility | 8 | Sprint 6 |
-| #20 Prepare Android internal-testing release | 3 | Sprint 6 |
+### Foundation sub-issues
 
-## P1 — Platform rollout
+#29, #30, and #31 are implementation tasks under #1. They preserve the pinned Flutter application, local Supabase, and GitHub Actions foundation specification.
 
-| Issue | SP |
-|---|---:|
-| #21 Validate iOS feature parity after Android MVP | 5 |
-| #22 Validate web feature parity | 5 |
-| #23 Validate desktop feature parity | 8 |
+## P1 — After Android internal testing
 
-## P2 — Discovery and later roadmap
+| Issue | Track | Title |
+|---|---|---|
+| #21 | Platform parity | Validate Vicky iOS feature parity after Android internal testing |
+| #22 | Platform parity | Validate Vicky web feature parity |
+| #23 | Platform parity | Validate Vicky desktop feature parity |
+| #37 | Paid availability | Implement real household billing before paid public availability |
 
-| Issue | SP |
-|---|---:|
-| #24 Explore self-hosted local OCR and user-controlled storage | 8 |
-| #25 Explore cheaper-alternative recommendations and product matching | 8 |
-| #26 Explore a human-approved retailer shopping agent | 8 |
+## P2 — Later product lanes
+
+| Issue | Title |
+|---|---|
+| #24 | Explore self-hosted local OCR and user-controlled storage |
+| #25 | Explore cheaper-alternative recommendations and product matching |
+| #26 | Explore a human-approved retailer shopping agent |
 
 ## MVP non-goals
 
-Retailer carts or autonomous purchasing, cheaper-alternative recommendations, self-hosted/local OCR, Google Drive storage, offline editing/synchronization, household sharing, custom category taxonomies, multiple named shopping lists, recurrence notifications, subscriptions, advertisements, and native-only features.
+- Multiple Household memberships per user, more than five members, or configurable Household roles.
+- Offline editing/synchronization, additional release platforms, and local/self-hosted deployment.
+- Custom category taxonomies, multiple named shopping lists, recurrence notifications, and proactive agent behavior.
+- Agent control of billing, invitations, member removal, ownership transfer, account deletion, or Household deletion.
+- Automatic financial confirmation, silent rewrites of Confirmed history, or ungrounded financial calculations.
+- Autonomous payment or final retailer-order submission.
+- Cross-Household learning or global model training.
+- Real payment integration during Android internal testing; #37 gates paid public availability instead.
+- Cheaper alternatives, retailer carts, and local deployment in the first agentic MVP; these remain later product lanes rather than permanent exclusions.
 
-## Public-beta gates
+## Release gates
 
-Feature completion alone does not authorize public beta. Real-user processing requires verified EU/data-use terms, private storage and RLS checks, individual/account deletion tests, Belgian receipt benchmarking, and documented extraction limitations. No provider's generic accuracy claims substitute for Belgian receipt testing.
+Feature completion alone does not authorize release.
+
+**Android internal testing** requires the M1–M5 outcomes, reproducible builds, server-enforced manual entitlements, documented limitations, and no development secrets or client entitlement overrides.
+
+**Real-user processing** requires verified provider EU/data-use/no-training terms, Household RLS and private-storage checks, deletion tests, Belgian Receipt benchmarking, and documented extraction and agent limitations.
+
+**Public agent availability** additionally requires Household isolation, private-conversation checks, grounded deterministic insights, approval/version/idempotency/undo tests, prompt-injection evaluation, accessible A2UI fallback, task-quality evidence, and acceptable latency and cost.
+
+**Paid public availability** requires #37, including production billing, entitlement reconciliation, cost limits, downgrade handling, and clear usage feedback.
+
+## Architecture
+
+- [Ubiquitous language](GLOSSARY.md)
+- [Shared-domain and optional-agent ADR](docs/adr/0001-shared-domain-optional-agent.md)
