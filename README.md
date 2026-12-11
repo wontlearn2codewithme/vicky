@@ -23,9 +23,89 @@ A2UI is limited to adaptive Receipt clarification, change and duplicate review, 
 
 ## Status
 
-The repository is in **MVP planning**. No application implementation, production billing, or public-beta readiness is implied.
+The repository contains the **M1 Android and local Supabase foundation**. Product workflows, production billing, and public-beta readiness are not implemented.
 
 The first agentic MVP uses manually assigned, server-enforced Household entitlements for internal testing. Real billing is required before paid public availability. Belgium, EUR, English/Dutch/French, Android-first delivery, online-only operation, and Supabase remain fixed MVP boundaries.
+
+## Development
+
+The Flutter application lives in `app/`; the intentionally empty local Supabase baseline lives in `supabase/`. No domain tables, seed data, or Edge Functions are included.
+
+### Prerequisites
+
+- FVM 4.3.2. Install it with `dart pub global activate fvm 4.3.2` and add `$HOME/.pub-cache/bin` to `PATH` if needed.
+- JDK 17, the Android SDK, and an Android emulator or device.
+- Node.js 20 or newer and a running Docker-compatible container runtime.
+
+The repository pins Flutter 3.50.2 with Dart 3.14.2 and Supabase CLI 3.5.0. Vicky uses local ports 55320–55329 so it can coexist with a Supabase project using the default ports; the API is on 55321 and Studio on 55323.
+
+### Install and configure
+
+From the repository root:
+
+```sh
+fvm install 3.50.2
+fvm flutter config --jdk-dir=/path/to/jdk-17
+fvm flutter doctor
+npm ci
+npx supabase start
+npx supabase status
+cp app/config/example.json app/config/local.json
+```
+
+Edit `app/config/local.json` with the **Publishable Key** reported by `supabase status`. Keep `SUPABASE_URL` as `http://10.0.2.2:55321` for an Android emulator; `10.0.2.2` addresses the host machine. The example file contains only non-secret compilation placeholders, while `local.json` is ignored by Git.
+
+Flutter define-file values are embedded in the client and are public. Never put a service-role key, secret API key, or provider credential in either file. A hosted development environment can later use the same two settings with its HTTPS URL and publishable key.
+
+Install Flutter dependencies from `app/`:
+
+```sh
+cd app
+fvm flutter pub get
+```
+
+### Run and smoke-check
+
+Start an Android emulator, find its ID with `fvm flutter devices`, and run from `app/`:
+
+```sh
+fvm flutter run --dart-define-from-file=config/local.json -d <android-device-id>
+```
+
+A successful launch displays the Vicky placeholder after configuration validation and Supabase initialization. Missing or malformed settings fail before initialization with an error naming the setting.
+
+### Quality checks
+
+Run the application checks from `app/`:
+
+```sh
+fvm dart format --output=none --set-exit-if-changed .
+fvm flutter analyze --fatal-infos --fatal-warnings
+fvm flutter test test
+fvm flutter build apk --debug --dart-define-from-file=config/example.json
+```
+
+Unit and widget tests need neither a backend nor an emulator. With local Supabase running and an Android emulator booted, also run the live integration test:
+
+```sh
+fvm flutter test integration_test \
+  --dart-define-from-file=config/local.json \
+  -d <android-device-id>
+```
+
+The integration test launches the real application, verifies the placeholder, and makes a read-only request to the local Supabase REST root. It does not create data or require domain migrations.
+
+Run backend validation from the repository root:
+
+```sh
+npx supabase db reset
+npx supabase db lint --level warning --fail-on warning
+npx supabase stop
+```
+
+**`db reset` destroys local database changes.** Use it to recreate the checked-in empty baseline, not as a routine command against valuable local data.
+
+The foundation was verified on 2026-12-06 with Flutter 3.50.2, Dart 3.14.2, JDK 17, an Android API 37 emulator, and Supabase CLI 3.5.0: the debug APK built, the database reset and lint passed, and the Android placeholder launched successfully against local Supabase.
 
 ## Planning
 
