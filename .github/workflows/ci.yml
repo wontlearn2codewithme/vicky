@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  flutter:
+    name: Flutter checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      # This Dart SDK only bootstraps FVM; the app's SDK comes from the committed .fvmrc.
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: 3.14.2
+      - name: Install FVM and the pinned Flutter SDK
+        run: |
+          dart pub global activate fvm 4.3.2
+          echo "${PUB_CACHE:-$HOME/.pub-cache}/bin" >> "$GITHUB_PATH"
+          fvm install
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      # Shared runners have less RAM than the committed 8G Gradle heap; override it
+      # in the runner's Gradle user home instead of changing developer defaults.
+      - name: Limit Gradle memory for shared runners
+        run: |
+          mkdir -p ~/.gradle
+          echo 'org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G' > ~/.gradle/gradle.properties
+      - name: Install Flutter dependencies
+        run: fvm flutter pub get
+        working-directory: app
+      - name: Check formatting
+        run: fvm dart format --output=none --set-exit-if-changed .
+        working-directory: app
+      - name: Analyze
+        run: fvm flutter analyze --fatal-infos --fatal-warnings
+        working-directory: app
+      - name: Unit and widget tests
+        run: fvm flutter test test
+        working-directory: app
+      - name: Build debug APK with example configuration
+        run: fvm flutter build apk --debug --dart-define-from-file=config/example.json
+        working-directory: app
+
+  supabase:
+    name: Supabase checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install pinned Supabase CLI
+        run: npm ci
+      - name: Start local stack
+        run: npx supabase start
+      - name: Reset checked-in baseline
+        run: npx supabase db reset
+      - name: Lint public schema with warnings fatal
+        run: npx supabase db lint --level warning --fail-on warning

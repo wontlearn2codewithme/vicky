@@ -76,7 +76,7 @@ A successful launch displays the Vicky placeholder after configuration validatio
 
 ### Quality checks
 
-Run the application checks from `app/`:
+GitHub Actions runs these same checks on every pull request and push to `main`; see [Continuous integration](docs/ci.md). Run the application checks from `app/`:
 
 ```sh
 fvm dart format --output=none --set-exit-if-changed .
@@ -112,5 +112,6 @@ The foundation was verified on 2026-12-06 with Flutter 3.50.2, Dart 3.14.2, JDK 
 - [Outcome-based MVP backlog](BACKLOG.md)
 - [Ubiquitous language](GLOSSARY.md)
 - [Shared-domain and optional-agent ADR](docs/adr/0001-shared-domain-optional-agent.md)
+- [Continuous integration](docs/ci.md)
 - [Implementation issues](https://github.com/wontlearn2codewithme/vicky/issues)
 - [Milestones](https://github.com/wontlearn2codewithme/vicky/milestones)
