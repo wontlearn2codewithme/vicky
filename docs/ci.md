@@ -1,0 +1,38 @@
+# Continuous integration
+
+GitHub Actions runs the Vicky foundation checks on every pull request and every push to `main`, using the workflow in `.github/workflows/ci.yml`. CI invokes the same direct commands documented in the [README](../README.md) — no task runner or wrapper scripts — and needs no hosted Supabase, service-role, provider, signing, or deployment credentials. Any failing check fails the workflow.
+
+CI installs the committed pins rather than latest versions: FVM 4.3.2 installs the Flutter version from `.fvmrc` (3.50.2), and `npm ci` installs Supabase CLI 3.5.0 from the committed lockfile. The Android build uses JDK 17 and the non-secret `app/config/example.json`.
+
+## Flutter checks
+
+The `flutter` job runs these commands from `app/`, in order:
+
+```sh
+fvm flutter pub get
+fvm dart format --output=none --set-exit-if-changed .
+fvm flutter analyze --fatal-infos --fatal-warnings
+fvm flutter test test
+fvm flutter build apk --debug --dart-define-from-file=config/example.json
+```
+
+Unformatted code, analysis warnings or infos, and failing unit or widget tests each fail the job. The debug APK build proves the Android toolchain compiles with the committed example configuration; no release signing or publishing is performed. The live integration test is not run in CI because it needs an emulator and a running local stack.
+
+Shared runners have less memory than the committed Gradle heap, so the job overrides it through `~/.gradle/gradle.properties` (`-Xmx4G`). The committed `app/android/gradle.properties` developer defaults are unchanged.
+
+## Supabase checks
+
+The `supabase` job runs these commands from the repository root, in order:
+
+```sh
+npm ci
+npx supabase start
+npx supabase db reset
+npx supabase db lint --level warning --fail-on warning
+```
+
+`db reset` recreates the checked-in empty baseline, and `db lint` checks the live `public` schema with warnings fatal (the CLI does not fail on findings by default). **`db reset` destroys local database changes.** Locally, use it to validate the baseline, never as a routine command against valuable local data.
+
+## Running the checks locally
+
+Every command above runs as-is on a machine set up per the README [prerequisites](../README.md#prerequisites). See [Quality checks](../README.md#quality-checks) for the full local flow, including the emulator smoke test that CI does not cover.

@@ -44,7 +44,7 @@ The repository pins Flutter 3.50.2 with Dart 3.14.2 and Supabase CLI 3.5.0. Vick
 From the repository root:
 
 ```sh
-fvm install 3.50.2
+fvm install
 fvm flutter config --jdk-dir=/path/to/jdk-17
 fvm flutter doctor
 npm ci
@@ -76,7 +76,7 @@ A successful launch displays the Vicky placeholder after configuration validatio
 
 ### Quality checks
 
-Run the application checks from `app/`:
+GitHub Actions runs these same checks on every pull request and push to `main`; see [Continuous integration](docs/ci.md). Run the application checks from `app/`:
 
 ```sh
 fvm dart format --output=none --set-exit-if-changed .
@@ -112,5 +112,6 @@ The foundation was verified on 2026-12-06 with Flutter 3.50.2, Dart 3.14.2, JDK 
 - [Outcome-based MVP backlog](BACKLOG.md)
 - [Ubiquitous language](GLOSSARY.md)
 - [Shared-domain and optional-agent ADR](docs/adr/0001-shared-domain-optional-agent.md)
+- [Continuous integration](docs/ci.md)
 - [Implementation issues](https://github.com/wontlearn2codewithme/vicky/issues)
 - [Milestones](https://github.com/wontlearn2codewithme/vicky/milestones)
