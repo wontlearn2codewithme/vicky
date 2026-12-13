@@ -16,7 +16,7 @@ fvm flutter test test
 fvm flutter build apk --debug --dart-define-from-file=config/example.json
 ```
 
-Unformatted code, analysis warnings or infos, and failing unit or widget tests each fail the job. The debug APK build proves the Android toolchain compiles with the committed example configuration; nothing is signed or published. The live integration test is not run in CI because it needs an emulator and a running local stack.
+Unformatted code, analysis warnings or infos, and failing unit or widget tests each fail the job. The debug APK build proves the Android toolchain compiles with the committed example configuration; no release signing or publishing is performed. The live integration test is not run in CI because it needs an emulator and a running local stack.
 
 Shared runners have less memory than the committed Gradle heap, so the job overrides it through `~/.gradle/gradle.properties` (`-Xmx4G`). The committed `app/android/gradle.properties` developer defaults are unchanged.
 
