@@ -44,7 +44,7 @@ The repository pins Flutter 3.50.2 with Dart 3.14.2 and Supabase CLI 3.5.0. Vick
 From the repository root:
 
 ```sh
-fvm install 3.50.2
+fvm install
 fvm flutter config --jdk-dir=/path/to/jdk-17
 fvm flutter doctor
 npm ci
