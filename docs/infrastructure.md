@@ -52,6 +52,45 @@ The hosted development environment was verified on 2026-12-14 with Flutter 3.50.
 
 Client configuration carries only `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. `app/lib/supabase_config.dart` validates both before Supabase initialization and never echoes credential values; tests cover malformed input. Dart-define values are embedded in the client and public: never put a service-role key, secret API key, or provider credential in any config file. No client value can override Household entitlement or provider policy — entitlement is server-enforced (#33) and provider credentials live only in Supabase Edge Function secrets (#42, #9, #35).
 
+## Edge Function secrets
+
+Provider credentials and other server-side secrets live only in Supabase Edge Function secrets — never in GitHub secrets, client configuration, or the repository. GitHub secrets hold only the CI deployment credentials (#42). Extraction and agent/model credentials are named, managed, and rotated separately under #9 and #35; no provider secrets exist yet.
+
+**Local:** `npx supabase functions serve` reads `supabase/functions/.env`. Copy the committed `supabase/functions/.env.example` to `supabase/functions/.env` (gitignored) and fill in values locally.
+
+**Hosted:** set and inspect secrets with the pinned CLI against the linked project:
+
+```sh
+npx supabase secrets set NAME=value
+npx supabase secrets list
+```
+
+Secret names must not start with the reserved `SUPABASE_` prefix; a project holds at most 100 secrets of up to 48 KiB each (see Limits below).
+
+## Limits
+
+Reviewed 2026-12-14 against <https://supabase.com/docs/guides/functions/limits> and <https://supabase.com/pricing>. Recheck when extraction or agent functions are designed (#27, #9, #35); provider-specific model timeouts are documented there, not here.
+
+Edge Function runtime, per worker/request:
+
+| Limit | Value |
+|---|---|
+| Memory | 256 MB |
+| Wall clock | Free: 150 s; Pro and above: 400 s |
+| CPU time | 2 s (excludes async I/O) |
+| Request idle timeout | 150 s, then `504` |
+| Bundle size | 20 MB via CLI, 5 MB server-side |
+| Functions per project | Free: 100 |
+| Secrets | 100 per project, ≤48 KiB each, `SUPABASE_` prefix reserved |
+
+Exceeding a resource limit returns `546`. Outgoing ports 25/587 are blocked, and multithreaded native libraries (for example sharp/libvips) are unsupported — relevant when choosing extraction tooling in #27.
+
+Free-plan project quotas: 500 MB database (shared CPU, 500 MB RAM), 50,000 MAU, 5 GB egress plus 5 GB cached egress, 1 GB file storage with 50 MB max upload, 500,000 Edge Function invocations, 200 concurrent Realtime connections, 1-day log retention, no automatic backups, two active projects, and inactivity pausing (see Teardown below).
+
+## Regional invocation
+
+Edge Functions execute in the region nearest the caller by default — not the project region. To keep Household data processing in the EU, every Vicky function invocation must pin execution to `eu-central-1` through the client library's `region` option, the `x-region` header, or the `forceFunctionRegion` query parameter when headers cannot be set (reviewed 2026-12-14, <https://supabase.com/docs/guides/functions/regional-invocation>). Verify the execution region via the `x-sb-edge-region` response header or function logs. Explicitly pinned requests are not re-routed during a region outage. The #27 hosting spike and all later functions (#9, #35) must comply; #18 verifies it.
+
 ## Teardown and recreation
 
 **Local:** `npx supabase db reset` destroys local database changes and recreates the checked-in empty baseline; `npx supabase stop` tears the stack down. See the README quality checks.
