@@ -38,10 +38,10 @@ npx supabase db lint --level warning --fail-on warning
 `.github/workflows/deploy.yml` deploys Supabase changes on every push to `main` — never on pull requests — through the GitHub `development` environment. It installs the same pinned CLI (`npm ci`) and runs:
 
 ```sh
-npx supabase db push --remote="$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+npx supabase db push --remote="$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --yes
 ```
 
-with `SUPABASE_ACCESS_TOKEN` also provided from the environment secrets. The environment holds `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` (maintainer-set via `gh secret set <NAME> --env development`, secure prompt) and the `SUPABASE_PROJECT_REF` variable; values never appear in the repository. The `ci.yml` checks above remain unchanged and secret-free.
+with `SUPABASE_ACCESS_TOKEN` also provided from the environment secrets. `--yes` supplies the non-interactive consent the CLI requires for hosted mutations; without it the first real migration push fails before applying anything. The environment holds `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` (maintainer-set via `gh secret set <NAME> --env development`, secure prompt) and the `SUPABASE_PROJECT_REF` variable; values never appear in the repository. The `ci.yml` checks above remain unchanged and secret-free.
 
 The `functions deploy` step is added when the first Edge Function lands (#27/#9). Against the current empty baseline the push is a no-op (`Remote database is up to date.`), verified on 2026-12-14 with Supabase CLI 3.5.0.
 
