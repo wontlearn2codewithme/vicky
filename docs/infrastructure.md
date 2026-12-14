@@ -29,6 +29,8 @@ npx supabase link --project-ref ufnqiwxsfpbzjxtulsbh   # prompts for the databas
 
 Link state lives in `supabase/.temp/` (gitignored). Never commit the access token or database password; CI deployment uses GitHub environment secrets instead (#42).
 
+Linking was verified on 2026-12-14 with Supabase CLI 3.5.0: `npx supabase projects list` reports the project as `linked: true` in `eu-central-1` with status `ACTIVE_HEALTHY`, and the gitignored `supabase/.temp/project-ref` contains `ufnqiwxsfpbzjxtulsbh`.
+
 ## Running against hosted dev
 
 With an Android emulator booted, from `app/`:
