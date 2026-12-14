@@ -37,7 +37,7 @@ Issue #27 selects the extraction direction and spikes the two permitted A2UI hos
 
 | Milestone | Issues | Outcome |
 |---|---|---|
-| **M1 — Foundation and binding decisions** | #1, #2, #27, #28, #38; #29–#31 under #1 | Runnable Flutter/Supabase foundation, canonical glossary and ADR, AI development harness, EU environments, extraction direction, A2UI A/B hosting decision, and design contracts |
+| **M1 — Foundation and binding decisions** | #1, #2, #27, #28, #38; #29–#31 under #1; #41–#42 under #2 | Runnable Flutter/Supabase foundation, canonical glossary and ADR, AI development harness, EU environments, extraction direction, A2UI A/B hosting decision, and design contracts |
 | **M2 — Secure Household shell** | #3–#5, #32 | Authenticated Owner/Member access, one-Household membership, five-person limit, membership lifecycle and audit, Household RLS/private storage, and localized Expenses navigation |
 | **M3 — Complete Direct Household product** | #6–#15 | Shared manual and extracted Expenses, explicit review/confirmation, fixed categories, deterministic metrics, one shared list, Refunds, and recurrence |
 | **M4 — Optional Vicky Agent** | #33–#36 | Manual entitlement and per-Member opt-in, contextual A2UI panel, private conversations, grounded reads/drafts, guarded writes, Activity entries, and undo |
@@ -79,6 +79,8 @@ Issue #27 selects the extraction direction and spikes the two permitted A2UI hos
 ### Foundation sub-issues
 
 #29, #30, and #31 are implementation tasks under #1. They preserve the pinned Flutter application, local Supabase, and GitHub Actions foundation specification.
+
+#41 and #42 are implementation tasks under #2. They link the hosted Frankfurt development project, separate local/dev/future-prod configuration, and configure CI deployment and Edge Function secrets. Provider-specific credential management and timeouts stay in #27, #9, and #35.
 
 ## P1 — After Android internal testing
 
