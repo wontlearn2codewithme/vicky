@@ -2,3 +2,5 @@
 node_modules/
 app/config/*.json
 !app/config/example.json
+!app/config/dev.example.json
+!app/config/prod.example.json
