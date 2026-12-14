@@ -33,6 +33,20 @@ npx supabase db lint --level warning --fail-on warning
 
 `db reset` recreates the checked-in empty baseline, and `db lint` checks the live `public` schema with warnings fatal (the CLI does not fail on findings by default). **`db reset` destroys local database changes.** Locally, use it to validate the baseline, never as a routine command against valuable local data.
 
+## Deployment
+
+`.github/workflows/deploy.yml` deploys Supabase changes on every push to `main` — never on pull requests — through the GitHub `development` environment. It installs the same pinned CLI (`npm ci`) and runs:
+
+```sh
+npx supabase db push --remote="$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+```
+
+with `SUPABASE_ACCESS_TOKEN` also provided from the environment secrets. The environment holds `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` (maintainer-set via `gh secret set <NAME> --env development`, secure prompt) and the `SUPABASE_PROJECT_REF` variable; values never appear in the repository. The `ci.yml` checks above remain unchanged and secret-free.
+
+The `functions deploy` step is added when the first Edge Function lands (#27/#9). Against the current empty baseline the push is a no-op (`Remote database is up to date.`), verified on 2026-12-14 with Supabase CLI 3.5.0.
+
+Locally, the equivalent is `npx supabase link --project-ref ufnqiwxsfpbzjxtulsbh` followed by `npx supabase db push --remote`; see [Infrastructure and environments](infrastructure.md). **`db push` applies migrations to the hosted development database** — review migration changes in pull requests before merging.
+
 ## Running the checks locally
 
 Every command above runs as-is on a machine set up per the README [prerequisites](../README.md#prerequisites). See [Quality checks](../README.md#quality-checks) for the full local flow, including the emulator smoke test that CI does not cover.
