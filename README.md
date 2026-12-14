@@ -55,7 +55,7 @@ cp app/config/example.json app/config/local.json
 
 Edit `app/config/local.json` with the **Publishable Key** reported by `supabase status`. Keep `SUPABASE_URL` as `http://10.0.2.2:55321` for an Android emulator; `10.0.2.2` addresses the host machine. The example file contains only non-secret compilation placeholders, while `local.json` is ignored by Git.
 
-Flutter define-file values are embedded in the client and are public. Never put a service-role key, secret API key, or provider credential in either file. A hosted development environment can later use the same two settings with its HTTPS URL and publishable key.
+Flutter define-file values are embedded in the client and are public. Never put a service-role key, secret API key, or provider credential in any config file. The hosted development environment uses the same two settings: copy `app/config/dev.example.json` to `app/config/dev.json`; production remains placeholders in `app/config/prod.example.json`. See [Infrastructure and environments](docs/infrastructure.md) for linking, hosted smoke checks, and teardown.
 
 Install Flutter dependencies from `app/`:
 
@@ -93,7 +93,7 @@ fvm flutter test integration_test \
   -d <android-device-id>
 ```
 
-The integration test launches the real application, verifies the placeholder, and makes a read-only request to the local Supabase REST root. It does not create data or require domain migrations.
+The integration test launches the real application, verifies the placeholder, and makes a read-only health request to the configured Supabase backend, local or hosted. It does not create data or require domain migrations.
 
 Run backend validation from the repository root:
 
@@ -112,6 +112,8 @@ The foundation was verified on 2026-12-06 with Flutter 3.50.2, Dart 3.14.2, JDK 
 - [Outcome-based MVP backlog](BACKLOG.md)
 - [Ubiquitous language](GLOSSARY.md)
 - [Shared-domain and optional-agent ADR](docs/adr/0001-shared-domain-optional-agent.md)
+- [EU region and environments ADR](docs/adr/0002-eu-region-and-environments.md)
+- [Infrastructure and environments](docs/infrastructure.md)
 - [Continuous integration](docs/ci.md)
 - [Implementation issues](https://github.com/wontlearn2codewithme/vicky/issues)
 - [Milestones](https://github.com/wontlearn2codewithme/vicky/milestones)

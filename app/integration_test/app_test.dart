@@ -18,7 +18,11 @@ void main() {
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 10);
     try {
-      final request = await client.getUrl(config.url.resolve('/rest/v1/'));
+      // The PostgREST OpenAPI root requires a secret key when legacy keys are
+      // disabled (hosted default); auth health accepts publishable keys everywhere.
+      final request = await client.getUrl(
+        config.url.resolve('/auth/v1/health'),
+      );
       request.headers.set('apikey', config.publishableKey);
       final response = await request.close();
       await response.drain<void>();
