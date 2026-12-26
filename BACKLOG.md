@@ -2,7 +2,7 @@
 
 Vicky is an Android-first Household expense product for Belgium. One shared Flutter and Supabase domain supports a conventional Direct experience and an optional Household-paid, per-Member opt-in Vicky Agent. UI localization ships in English, Dutch, and French; amounts are EUR.
 
-Issue #27 selects the extraction direction and spikes the two permitted A2UI hosting topologies before production agent implementation. The discontinued Flutter genui package is not used.
+Issue #27 selected the extraction direction (#46) and the A2UI hosting topology (#47, ADR 0003) before production agent implementation. The discontinued Flutter genui package is not used. Decision (2026-12-26, #47, ADR 0003): Option A (Dart a2ui_agent in Flutter + Edge broker) with OpenCode Models pay-as-you-go inference; Option B is a preflight fallback only, and premium quality is model routing in the broker (#48), not a second topology. Runtime verification is deferred to #34/#35.
 
 ## Working agreement
 
@@ -59,7 +59,7 @@ Issue #27 selects the extraction direction and spikes the two permitted A2UI hos
 | #6 | M3 | Create and edit shared household expenses manually |
 | #7 | M3 | Build shared expense history, details, and individual deletion |
 | #8 | M3 | Add household receipt image/PDF capture and private uploads |
-| #9 | M3 | Integrate approved receipt extraction through Supabase Edge Functions |
+| #9 | M3 | Integrate Mistral OCR 3 + annotations through Supabase Edge Functions |
 | #10 | M3 | Build extraction review, correction, and financial confirmation |
 | #11 | M3 | Add the fixed line-item taxonomy and household-private corrections |
 | #12 | M3 | Build the household monthly dashboard with deterministic reconciled metrics |
@@ -95,9 +95,10 @@ Issue #27 selects the extraction direction and spikes the two permitted A2UI hos
 
 | Issue | Title |
 |---|---|
-| #24 | Explore self-hosted local OCR and user-controlled storage |
+| #24 | Explore a self-hosted Vicky edition with local OCR and user-controlled storage |
 | #25 | Explore cheaper-alternative recommendations and product matching |
 | #26 | Explore a human-approved retailer shopping agent |
+| #48 | Explore entitlement-based premium model routing in the Edge broker |
 
 ## Next-iteration ideas
 
