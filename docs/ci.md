@@ -2,7 +2,7 @@
 
 GitHub Actions runs the Vicky foundation checks on every pull request and every push to `main`, using the workflow in `.github/workflows/ci.yml`. CI invokes the same direct commands documented in the [README](../README.md) — no task runner or wrapper scripts — and needs no hosted Supabase, service-role, provider, signing, or deployment credentials. Any failing check fails the workflow.
 
-CI installs the committed pins rather than latest versions: FVM 4.3.2 installs the Flutter version from `.fvmrc` (3.50.2), and `npm ci` installs Supabase CLI 3.5.0 from the committed lockfile. The Android build uses JDK 17 and the non-secret `app/config/example.json`.
+CI installs the committed pins rather than latest versions: FVM 4.3.2 installs the Flutter version from `.fvmrc` (3.50.2), `npm ci` installs Supabase CLI 3.5.0 from the committed lockfile, and `npx skills@1.12.2` verifies the agent-skill lockfile. The Android build uses JDK 17 and the non-secret `app/config/example.json`.
 
 ## Flutter checks
 
@@ -12,11 +12,12 @@ The `flutter` job runs these commands from `app/`, in order:
 fvm flutter pub get
 fvm dart format --output=none --set-exit-if-changed .
 fvm flutter analyze --fatal-infos --fatal-warnings
+fvm dart run skills_lint --config ../skills_lint.yaml
 fvm flutter test test
 fvm flutter build apk --debug --dart-define-from-file=config/example.json
 ```
 
-Unformatted code, analysis warnings or infos, and failing unit or widget tests each fail the job. The debug APK build proves the Android toolchain compiles with the committed example configuration; no release signing or publishing is performed. The live integration test is not run in CI because it needs an emulator and a running local stack.
+Before those commands, a Node.js 20 setup step runs `npx --yes skills@1.12.2 install --frozen-lockfile --agent universal` from the repository root. Unformatted code, analysis warnings or infos, invalid agent skills, lockfile drift, and failing unit or widget tests each fail the job. The debug APK build proves the Android toolchain compiles with the committed example configuration; no release signing or publishing is performed. The live integration test is not run in CI because it needs an emulator and a running local stack.
 
 Shared runners have less memory than the committed Gradle heap, so the job overrides it through `~/.gradle/gradle.properties` (`-Xmx4G`). The committed `app/android/gradle.properties` developer defaults are unchanged.
 

@@ -31,6 +31,8 @@ The first agentic MVP uses manually assigned, server-enforced Household entitlem
 
 The Flutter application lives in `app/`; the intentionally empty local Supabase baseline lives in `supabase/`. No domain tables, seed data, or Edge Functions are included.
 
+OpenCode inside Herdr is the supported AI development workflow. Its project rules, pinned skills, MCP servers, global skills, and verification steps are documented in [AI development harness](docs/ai-harness.md).
+
 ### Prerequisites
 
 - FVM 4.3.2. Install it with `dart pub global activate fvm 4.3.2` and add `$HOME/.pub-cache/bin` to `PATH` if needed.
@@ -81,8 +83,15 @@ GitHub Actions runs these same checks on every pull request and push to `main`; 
 ```sh
 fvm dart format --output=none --set-exit-if-changed .
 fvm flutter analyze --fatal-infos --fatal-warnings
+fvm dart run skills_lint --config ../skills_lint.yaml
 fvm flutter test test
 fvm flutter build apk --debug --dart-define-from-file=config/example.json
+```
+
+From the repository root, also verify the committed agent skills against their lockfile:
+
+```sh
+npx --yes skills@1.12.2 install --frozen-lockfile --agent universal
 ```
 
 Unit and widget tests need neither a backend nor an emulator. With local Supabase running and an Android emulator booted, also run the live integration test:

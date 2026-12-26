@@ -15,6 +15,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+      - name: Verify pinned agent skills
+        run: npx --yes skills@1.12.2 install --frozen-lockfile --agent universal
       # This Dart SDK only bootstraps FVM; the app's SDK comes from the committed .fvmrc.
       - uses: dart-lang/setup-dart@v1
         with:
@@ -42,6 +47,9 @@ jobs:
         working-directory: app
       - name: Analyze
         run: fvm flutter analyze --fatal-infos --fatal-warnings
+        working-directory: app
+      - name: Lint agent skills
+        run: fvm dart run skills_lint --config ../skills_lint.yaml
         working-directory: app
       - name: Unit and widget tests
         run: fvm flutter test test
