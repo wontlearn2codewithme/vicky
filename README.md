@@ -37,7 +37,7 @@ OpenCode inside Herdr is the supported AI development workflow. Its project rule
 
 - FVM 4.3.2. Install it with `dart pub global activate fvm 4.3.2` and add `$HOME/.pub-cache/bin` to `PATH` if needed.
 - JDK 17, the Android SDK, and an Android emulator or device.
-- Node.js 20 or newer and a running Docker-compatible container runtime.
+- Node.js 22.20.0 or newer and a running Docker-compatible container runtime.
 
 The repository pins Flutter 3.50.2 with Dart 3.14.2 and Supabase CLI 3.5.0. Vicky uses local ports 55320–55329 so it can coexist with a Supabase project using the default ports; the API is on 55321 and Studio on 55323.
 

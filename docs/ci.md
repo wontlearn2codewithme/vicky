@@ -17,7 +17,7 @@ fvm flutter test test
 fvm flutter build apk --debug --dart-define-from-file=config/example.json
 ```
 
-Before those commands, a Node.js 20 setup step runs `npx --yes skills@1.12.2 install --frozen-lockfile --agent universal` from the repository root. Unformatted code, analysis warnings or infos, invalid agent skills, lockfile drift, and failing unit or widget tests each fail the job. The debug APK build proves the Android toolchain compiles with the committed example configuration; no release signing or publishing is performed. The live integration test is not run in CI because it needs an emulator and a running local stack.
+Before those commands, a Node.js 22.20.0 setup step runs `npx --yes skills@1.12.2 install --frozen-lockfile --agent universal` from the repository root. Unformatted code, analysis warnings or infos, invalid agent skills, lockfile drift, and failing unit or widget tests each fail the job. The debug APK build proves the Android toolchain compiles with the committed example configuration; no release signing or publishing is performed. The live integration test is not run in CI because it needs an emulator and a running local stack.
 
 Shared runners have less memory than the committed Gradle heap, so the job overrides it through `~/.gradle/gradle.properties` (`-Xmx4G`). The committed `app/android/gradle.properties` developer defaults are unchanged.
 

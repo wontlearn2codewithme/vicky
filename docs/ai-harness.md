@@ -112,7 +112,7 @@ Reviewed on 2026-12-26:
 | `mattpocock/skills` (AI Hero) | `688f28b1fffc493a91d0d92f4a41ec1a8a853194` |
 | `herdrdev/herdr` | `2ecf19a92fc3a7fff75b6ce3655ef04f4625ec01` (`v0.9.5`) |
 | `github/awesome-copilot` | `72b50b3a8e3730d0d4f715cb8202740894414f74` |
-| Skills CLI | 1.12.2 |
+| Skills CLI | 1.12.2 (requires Node.js 22.20.0 or newer) |
 | `skills_lint` | 0.5.5 |
 | Effective Dart | Dart 3.14 page, last updated 2026-12-11 |
 | Flutter architecture recommendations | Flutter 3.50 page, last updated 2026-11-20 |
