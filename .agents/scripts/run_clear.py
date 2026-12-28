@@ -125,7 +125,8 @@ def run_opencode(agent: str, prompt: str, model: str, cwd: Path) -> str:
         check=False,
     )
     if result.returncode != 0:
-        raise RuntimeError(result.stderr.strip() or "OpenCode failed without an error message")
+        diagnostics = result.stderr.strip() or result.stdout.strip() or "no diagnostics"
+        raise RuntimeError(f"{agent} failed with exit code {result.returncode}: {diagnostics[-2000:]}")
     return result.stdout
 
 
@@ -142,11 +143,13 @@ def produce_clear(
     runner: Runner = run_opencode,
 ) -> str:
     """Return a passing message, allowing one formatting-only retry."""
+    print(f"Running {agent} with {model}", file=sys.stderr)
     raw = runner(agent, prompt, model, cwd)
     raw_text = extract_assistant_text(raw).strip()
     first = extract_clear(raw)
     result = validate(first, expected, required_one_of)
     if result.verdict == "PASS":
+        print(f"Validated {agent}", file=sys.stderr)
         report_warnings(result)
         return first
 
@@ -164,6 +167,7 @@ def produce_clear(
     second = extract_clear(runner(agent, repair_prompt, model, cwd))
     second_result = validate(second, expected, required_one_of)
     if second_result.verdict == "PASS":
+        print(f"Validated {agent} after formatting retry", file=sys.stderr)
         report_warnings(second_result)
         return second
     raise ValueError(clear_check.format_report(second_result))
