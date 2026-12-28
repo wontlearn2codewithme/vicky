@@ -1,0 +1,75 @@
+from pathlib import Path
+import unittest
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[3]
+EXPECTED_MODELS = {
+    "product-planner": "opencode-go/kimi-k3.1-pro#high",
+    "requirements-spec-analyst": "opencode-go/kimi-k3.1-pro#high",
+    "technical-researcher": "opencode-go/hy4-flash",
+}
+
+
+class AgentDefinitionTests(unittest.TestCase):
+    def test_planning_agents_have_expected_models_and_modes(self):
+        for name, model in EXPECTED_MODELS.items():
+            with self.subTest(agent=name):
+                path = ROOT / ".opencode" / "agents" / f"{name}.md"
+                frontmatter = yaml.safe_load(path.read_text().split("---", 2)[1])
+                self.assertEqual(frontmatter["model"], model)
+                self.assertEqual(frontmatter["mode"], "all")
+                self.assertTrue(frontmatter["description"])
+
+    def test_planning_agents_cannot_edit_or_launch_subagents(self):
+        for name in EXPECTED_MODELS:
+            with self.subTest(agent=name):
+                path = ROOT / ".opencode" / "agents" / f"{name}.md"
+                frontmatter = yaml.safe_load(path.read_text().split("---", 2)[1])
+                denied = {
+                    (rule["action"], rule["resource"])
+                    for rule in frontmatter["permissions"]
+                    if rule["effect"] == "deny"
+                }
+                self.assertIn(("edit", "*"), denied)
+                self.assertIn(("subagent", "*"), denied)
+                self.assertIn(("external_directory", "*"), denied)
+
+    def test_local_planning_uses_a_direct_script_without_shell_expansion(self):
+        script = ROOT / ".agents" / "scripts" / "local_planning.py"
+        self.assertTrue(script.is_file())
+        self.assertIn("args.issue.isdigit()", script.read_text())
+        self.assertFalse((ROOT / ".opencode" / "commands" / "deliver.md").exists())
+
+    def test_no_planning_agent_has_a_shell_allowance(self):
+        for name in [*EXPECTED_MODELS, "delivery-coordinator"]:
+            with self.subTest(agent=name):
+                path = ROOT / ".opencode" / "agents" / f"{name}.md"
+                frontmatter = yaml.safe_load(path.read_text().split("---", 2)[1])
+                shell_rules = [rule for rule in frontmatter["permissions"] if rule["action"] == "shell"]
+                self.assertTrue(shell_rules)
+                self.assertTrue(all(rule["effect"] == "deny" for rule in shell_rules))
+
+    def test_coordinator_is_deny_by_default_with_only_planning_subagents(self):
+        path = ROOT / ".opencode" / "agents" / "delivery-coordinator.md"
+        frontmatter = yaml.safe_load(path.read_text().split("---", 2)[1])
+        self.assertEqual(frontmatter["model"], "opencode-go/qwen4-max#high")
+        self.assertEqual(frontmatter["mode"], "primary")
+        permissions = frontmatter["permissions"]
+        self.assertEqual(permissions[0], {"action": "*", "resource": "*", "effect": "deny"})
+        allowed_subagents = {
+            rule["resource"]
+            for rule in permissions
+            if rule["action"] == "subagent" and rule["effect"] == "allow"
+        }
+        self.assertEqual(
+            allowed_subagents,
+            {"product-planner", "requirements-spec-analyst", "technical-researcher"},
+        )
+        self.assertNotIn(("edit", "*", "allow"), {
+            (rule["action"], rule["resource"], rule["effect"]) for rule in permissions
+        })
+
+
+if __name__ == "__main__":
+    unittest.main()

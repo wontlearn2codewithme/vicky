@@ -1,0 +1,102 @@
+extends: base.yaml
+version: "0.4"
+mode: org
+
+settings:
+  allow_urls: true
+  quote_requires_source: true
+  ask_patterns_required: false
+
+units:
+  - agents
+  - agent
+  - breakpoints
+  - breakpoint
+  - criteria
+  - criterion
+  - frames
+  - frame
+  - pixels
+  - pixel
+  - px
+  - tests
+  - test
+  - tickets
+  - ticket
+
+identifier_words:
+  - agent
+  - breakpoint
+  - criterion
+  - environment
+  - frame
+  - label
+  - workflow
+
+approved_acronyms:
+  A2UI: Agent-to-user interface protocol
+  CI: continuous integration
+  CLI: command-line interface
+  DTD: Dart Tooling Daemon
+  MCP: Model Context Protocol
+  OIDC: OpenID Connect
+  PNG: Portable Network Graphics
+  PR: pull request
+  RLS: row-level security
+  SHA: secure hash algorithm
+
+approved_verbs:
+  - add
+  - approve
+  - block
+  - check
+  - compare
+  - create
+  - document
+  - export
+  - fetch
+  - identify
+  - implement
+  - inspect
+  - link
+  - mark
+  - plan
+  - preserve
+  - publish
+  - read
+  - record
+  - refine
+  - reject
+  - remove
+  - report
+  - request
+  - research
+  - review
+  - run
+  - skip
+  - start
+  - stop
+  - test
+  - update
+  - validate
+  - write
+
+glossary:
+  Household:
+    aliases: [household account]
+  Member:
+    aliases: [household user]
+  Direct experience:
+    aliases: [regular app, non-agent app]
+  Agentic experience:
+    aliases: [chat-only app]
+  Generated surface:
+    aliases: [generated app]
+  GitHub issue:
+    aliases: [ticket]
+  GitHub label:
+    aliases: [git tag]
+  OpenPencil:
+    aliases: [Penpot, pen.dev Pencil]
+  vicky-agents:
+    aliases: [development environment]
