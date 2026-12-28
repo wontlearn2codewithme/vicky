@@ -31,7 +31,7 @@ The first agentic MVP uses manually assigned, server-enforced Household entitlem
 
 The Flutter application lives in `app/`; the intentionally empty local Supabase baseline lives in `supabase/`. No domain tables, seed data, or Edge Functions are included.
 
-OpenCode inside Herdr is the supported AI development workflow. Its project rules, pinned skills, MCP servers, global skills, and verification steps are documented in [AI development harness](docs/ai-harness.md). Issue labels, planning agents, CLEAR hand-offs, and the `vicky-agents` OIDC environment are documented in [Agent delivery workflows](docs/agent-workflows.md).
+OpenCode inside Herdr is the supported AI development workflow. Its project rules, pinned skills, MCP servers, global skills, and verification steps are documented in [AI development harness](docs/ai-harness.md). Manual planning, implementation labels, CLEAR hand-offs, and the `vicky-agents` OIDC environment are documented in [Agent delivery workflows](docs/agent-workflows.md).
 
 ### Prerequisites
 

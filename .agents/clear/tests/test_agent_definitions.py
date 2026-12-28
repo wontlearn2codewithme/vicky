@@ -41,6 +41,12 @@ class AgentDefinitionTests(unittest.TestCase):
         self.assertIn("args.issue.isdigit()", script.read_text())
         self.assertFalse((ROOT / ".opencode" / "commands" / "deliver.md").exists())
 
+    def test_planning_workflow_requires_manual_dispatch(self):
+        workflow = yaml.safe_load((ROOT / ".github/workflows/agent-planning.yml").read_text())
+        triggers = workflow.get("on", workflow.get(True))
+        self.assertIn("workflow_dispatch", triggers)
+        self.assertNotIn("issues", triggers)
+
     def test_no_planning_agent_has_a_shell_allowance(self):
         for name in [*EXPECTED_MODELS, "delivery-coordinator"]:
             with self.subTest(agent=name):

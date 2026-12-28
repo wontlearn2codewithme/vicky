@@ -14,15 +14,12 @@ from run_clear import envelope, report_warnings, validate
 
 START = "<!-- agent:planning:start -->"
 END = "<!-- agent:planning:end -->"
-READY = "ready-for-planning"
 RUNNING = "agent-in-progress"
 BLOCKED = "agent-blocked"
 
 
-def should_start(labels: set[str], require_ready: bool) -> bool:
-    if RUNNING in labels:
-        return False
-    return READY in labels or not require_ready
+def should_start(labels: set[str]) -> bool:
+    return RUNNING not in labels
 
 
 def upsert_handoff(body: str, handoff: str) -> str:
@@ -70,10 +67,10 @@ def authorize() -> None:
         raise PermissionError(f"{actor} has {permission!r} permission; write is required")
 
 
-def start(issue: str, output_dir: Path, require_ready: bool) -> None:
+def start(issue: str, output_dir: Path) -> None:
     current = issue_view(issue)
     labels = {label["name"] for label in current["labels"]}
-    if not should_start(labels, require_ready):
+    if not should_start(labels):
         set_output("started", "false")
         return
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -81,8 +78,6 @@ def start(issue: str, output_dir: Path, require_ready: bool) -> None:
     (output_dir / "issue-body.md").write_text(current["body"])
     set_output("started", "true")
     args = ["issue", "edit", issue, "--add-label", RUNNING]
-    if READY in labels:
-        args.extend(["--remove-label", READY])
     if BLOCKED in labels:
         args.extend(["--remove-label", BLOCKED])
     gh(*args)
@@ -154,7 +149,6 @@ def main() -> int:
     start_parser = subparsers.add_parser("start")
     start_parser.add_argument("--issue", required=True)
     start_parser.add_argument("--output-dir", type=Path, required=True)
-    start_parser.add_argument("--require-ready", action="store_true")
     publish_parser = subparsers.add_parser("publish")
     publish_parser.add_argument("--issue", required=True)
     publish_parser.add_argument("--handoff-file", type=Path, required=True)
@@ -169,7 +163,7 @@ def main() -> int:
         if args.command == "authorize":
             authorize()
         elif args.command == "start":
-            start(args.issue, args.output_dir, args.require_ready)
+            start(args.issue, args.output_dir)
         elif args.command == "publish":
             publish(args.issue, args.handoff_file, args.output_dir, args.fallback)
         else:

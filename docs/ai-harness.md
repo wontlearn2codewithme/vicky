@@ -95,7 +95,7 @@ On 2026-12-26, a fresh OpenCode 2.5.1 TUI inside Herdr 0.9.5 completed all five 
 
 ## Issue-driven planning and CI identity
 
-[Agent delivery workflows](agent-workflows.md) defines the issue-label state machine, role models, CLEAR validation, concurrency, and human approval gates. Only `ready-for-planning` is active; design and implementation labels remain reserved for #52 and #53.
+[Agent delivery workflows](agent-workflows.md) defines manual planning, implementation labels, role models, CLEAR validation, concurrency, and human approval gates. Planning runs only through explicit maintainer dispatch; design and implementation labels remain reserved for #52 and #53.
 
 Agent model calls use the `vicky-agents` GitHub environment and short-lived OIDC tokens from the workflow's **Sign in to OpenCode** step. No long-lived OpenCode API key or Supabase deployment secret belongs in that environment. The existing `development` environment remains dedicated to Supabase deployment and its credentials.
 
@@ -108,7 +108,7 @@ python3 -m unittest discover -s .agents/clear/tests -v
 opencode debug agents
 ```
 
-The Actions validation job runs the same checks without model credentials. The separate planning job requires `id-token: write`, `contents: read`, and `issues: write`, consumes its trigger label, and publishes only validated CLEAR output.
+The Actions validation job runs the same checks without model credentials. The separate planning job runs only through manual dispatch, requires `id-token: write`, `contents: read`, and `issues: write`, and publishes only validated CLEAR output.
 
 ## Accessibility workflow
 

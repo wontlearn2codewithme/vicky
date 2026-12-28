@@ -214,13 +214,12 @@ class PlanningPromptTests(unittest.TestCase):
 
 
 class IssueHandoffTests(unittest.TestCase):
-    def test_start_requires_ready_label_when_requested(self):
-        self.assertFalse(should_start(set(), True))
-        self.assertTrue(should_start({"ready-for-planning"}, True))
-        self.assertTrue(should_start(set(), False))
+    def test_manual_start_does_not_require_a_stage_label(self):
+        self.assertTrue(should_start(set()))
+        self.assertTrue(should_start({"ready-for-design"}))
 
     def test_running_issue_does_not_start_again(self):
-        self.assertFalse(should_start({"ready-for-planning", "agent-in-progress"}, False))
+        self.assertFalse(should_start({"agent-in-progress"}))
 
     def test_start_failure_after_decision_still_allows_cleanup(self):
         current = {"body": "", "title": "Pilot", "labels": [], "number": 51}
@@ -231,7 +230,7 @@ class IssueHandoffTests(unittest.TestCase):
                 mock.patch.object(issue_handoff, "gh", side_effect=RuntimeError("label update failed")),
             ):
                 with self.assertRaises(RuntimeError):
-                    issue_handoff.start(ISSUE, Path(directory), False)
+                    issue_handoff.start(ISSUE, Path(directory))
                 set_output.assert_called_once_with("started", "true")
 
     def test_empty_issue_body_is_normalized(self):

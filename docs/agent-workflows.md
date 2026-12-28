@@ -4,19 +4,20 @@ Vicky uses project-scoped OpenCode V2 agents locally through Herdr and in GitHub
 
 Issue #50 tracks the complete delivery system. **Issue #51 implements only the planning stage.** Design, implementation, and PR-review triggers remain inactive until their respective tickets are complete.
 
-## Issue labels select stages
+## Manual planning and implementation labels
 
-These are GitHub issue **labels**, not Git tags. A label event starts only its named stage; changing a Git tag never starts an agent.
+Planning runs **only when a maintainer explicitly starts it** through the local script or `workflow_dispatch`. No issue label or other repository event starts planning.
+
+Implementation-stage automation uses GitHub issue **labels**, not Git tags. A label event starts only its named implementation stage; changing a Git tag never starts an agent.
 
 | Label | Meaning | Current behavior |
 |---|---|---|
-| `ready-for-planning` | Human approved requirements discovery and planning | Starts the planning workflow |
 | `ready-for-design` | Human approved requirements and requested design | Reserved for #52 |
 | `ready-for-agent` | Human approved the design and implementation plan | Reserved for #53 |
 | `agent-in-progress` | One agent stage currently owns the issue | Added while a stage runs |
 | `agent-blocked` | A stage failed or exhausted its permitted attempts | Requires human inspection |
 
-Only repository users with **write**, **maintain**, or **admin** permission can start a label-triggered or manually dispatched run. Existing labels are not scanned, and no schedule starts work. To retry after a failure, inspect the run and reapply the stage label or use `workflow_dispatch`.
+Only repository users with **write**, **maintain**, or **admin** permission can start a manually dispatched run. Existing labels are not scanned, and no schedule starts work. To retry after a failure, inspect the run and use `workflow_dispatch` again.
 
 ## Planning hand-off
 
@@ -38,7 +39,7 @@ Manual dispatch accepts an issue number and a `fallback` flag. Fallback performs
 
 ## Concurrency and failure behavior
 
-Runs are serialized per issue. Starting a run consumes its trigger label and adds `agent-in-progress`; an issue already carrying that label cannot start again. A queued event whose trigger label was already consumed exits without repeating work.
+Runs are serialized per issue. Starting a run adds `agent-in-progress`; an issue already carrying that label cannot start again. Planning does not consume or require a stage label.
 
 Successful runs remove `agent-in-progress` and any earlier `agent-blocked` label. Failed runs remove `agent-in-progress`, add `agent-blocked`, and publish a CLEAR failure status with the Actions run link. Issue content is updated only after the planning report passes validation.
 

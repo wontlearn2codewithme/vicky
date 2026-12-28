@@ -1,8 +1,6 @@
 name: Agent planning
 
 on:
-  issues:
-    types: [labeled]
   workflow_dispatch:
     inputs:
       issue_number:
@@ -58,9 +56,7 @@ jobs:
 
   planning:
     name: Plan GitHub issue
-    if: >-
-      (github.event_name == 'issues' && github.event.label.name == 'ready-for-planning') ||
-      github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: vicky-agents
@@ -92,12 +88,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUE: ${{ github.event.issue.number || inputs.issue_number }}
           WORK: ${{ runner.temp }}/agent-planning
-        run: |
-          args=(--issue "$ISSUE" --output-dir "$WORK")
-          if [ "$GITHUB_EVENT_NAME" = issues ]; then
-            args+=(--require-ready)
-          fi
-          python3 .agents/scripts/issue_handoff.py start "${args[@]}"
+        run: python3 .agents/scripts/issue_handoff.py start --issue "$ISSUE" --output-dir "$WORK"
       - name: Disable unused Dart MCP for the planning runner
         if: steps.start.outputs.started == 'true'
         run: |
