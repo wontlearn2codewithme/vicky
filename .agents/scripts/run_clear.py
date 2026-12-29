@@ -107,12 +107,17 @@ def validate_planning_content(message: str) -> None:
         statement.body.casefold()
         for statement in clear_check.parse_message(message).statements
         if statement.type in {"FACT", "INFER"}
+        and not re.search(
+            r"^[^:]*:\s*(?:no|none|not|without|missing|omitted|absent|excluded)\b"
+            r"[^.]*\b(?:included|documented|provided|present|covered)\b",
+            statement.body.casefold(),
+        )
     ]
     required = {
         "user needs": r"^user needs?\s*:",
         "requirements": r"^requirements?\s*:",
         "user stories": r"^user stor(?:y|ies)\s*:",
-        "acceptance criteria": r"^acceptance(?:\s+[a-z-]+)*\s*:",
+        "acceptance criteria": r"^acceptance criteria\s*:",
         "edge cases": r"^edge cases?\s*:",
     }
     missing = [

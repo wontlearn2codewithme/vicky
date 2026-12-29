@@ -79,14 +79,27 @@ class ClearTests(unittest.TestCase):
         ):
             validate_planning_content(incomplete)
 
-    def test_planning_content_accepts_plural_and_existing_acceptance_labels(self):
+    def test_planning_content_accepts_plural_category_labels(self):
         message = message_for("delivery-coordinator")
         message = message.replace("User need:", "User needs:")
         message = message.replace("Requirement:", "Requirements:")
         message = message.replace("User story:", "User stories:")
-        message = message.replace("Acceptance criteria:", "Acceptance activation:")
         message = message.replace("Edge cases:", "Edge case:")
         validate_planning_content(message)
+
+    def test_planning_content_rejects_acceptance_aliases_and_labeled_omissions(self):
+        acceptance_alias = message_for("delivery-coordinator").replace(
+            "Acceptance criteria:", "Acceptance activation:"
+        )
+        with self.assertRaisesRegex(ValueError, "acceptance criteria"):
+            validate_planning_content(acceptance_alias)
+
+        omission = message_for("delivery-coordinator").replace(
+            "User need: maintainers need validated planning evidence.",
+            "User needs: no user needs are included.",
+        )
+        with self.assertRaisesRegex(ValueError, "user needs"):
+            validate_planning_content(omission)
 
     def test_planning_content_rejects_negation_and_quoted_keywords(self):
         statements = (
