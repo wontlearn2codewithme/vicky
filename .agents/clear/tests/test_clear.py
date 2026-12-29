@@ -56,6 +56,15 @@ class ClearTests(unittest.TestCase):
         self.assertEqual(result.verdict, "FAIL")
         self.assertIn("CL-X1", {finding.rule for finding in result.findings})
 
+    def test_quantified_task_scores_validate(self):
+        message = message_for(
+            "requirements-spec-analyst",
+            "[INFER:HIGH] Distance 3 reflects a half-sprint implementation estimate. [src:issue-51]\n"
+            "[INFER:HIGH] Friction 2 identifies close repository precedent. [src:issue-51]\n"
+            "[INFER:HIGH] Relativity 2 has two named integration unknowns. [src:issue-51]",
+        )
+        self.assertEqual(validate(message).verdict, "PASS")
+
     def test_extracts_text_event_from_ndjson(self):
         expected = message_for("delivery-coordinator")
         output = json.dumps({"type": "text", "part": {"text": expected}})
@@ -211,6 +220,12 @@ class PlanningPromptTests(unittest.TestCase):
         self.assertIn("#56: Synthetic title", prompt)
         self.assertIn("Issue body", prompt)
         self.assertIn("issue-56-run-local-1", prompt)
+
+    def test_prompt_preserves_qt_authority_and_deterministic_calculations(self):
+        prompt = build_prompt("56", "Synthetic title", "Issue body", "local-1", "https://example.test/run")
+        self.assertIn("docs/agents/quantified-tasks.md", prompt)
+        self.assertIn("Never silently update canonical scores or approved Impact and Gravity", prompt)
+        self.assertIn("deterministic code owns calculations", prompt)
 
 
 class IssueHandoffTests(unittest.TestCase):

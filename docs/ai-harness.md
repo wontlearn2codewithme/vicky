@@ -11,7 +11,8 @@ Complete the repository [prerequisites and install steps](../README.md#install-a
 - `opencode.jsonc`: the primary coordinator model and local/remote MCP servers.
 - `.opencode/agents/`: specialist planning roles and the restricted delivery coordinator.
 - `.agents/scripts/local_planning.py`: the direct local planning entry point.
-- `.agents/clear/` and `.agents/scripts/`: the pinned CLEAR checker, Vicky vocabulary, fixtures, and validated issue hand-off scripts.
+- `.agents/clear/` and `.agents/scripts/`: the pinned CLEAR checker, Vicky vocabulary, fixtures, validated issue hand-off scripts, and deterministic Quantified Tasks validator.
+- `docs/agents/`: GitHub issue publication, triage labels, and Quantified Tasks planning/routing instructions.
 - `skills_lint.yaml`: repository-skill validation rules.
 
 Restore or verify the locked skills from the repository root:
@@ -95,7 +96,9 @@ On 2026-12-26, a fresh OpenCode 2.5.1 TUI inside Herdr 0.9.5 completed all five 
 
 ## Issue-driven planning and CI identity
 
-[Agent delivery workflows](agent-workflows.md) defines manual planning, implementation labels, role models, CLEAR validation, concurrency, and human approval gates. Planning runs only through explicit maintainer dispatch; design and implementation labels remain reserved for #52 and #53.
+[Agent delivery workflows](agent-workflows.md) defines discovery hand-offs, manual planning, implementation labels, role models, CLEAR validation, concurrency, and human approval gates. Planning runs only through explicit maintainer dispatch; design and implementation labels remain reserved for #52 and #53. [Quantified Tasks planning and routing](agents/quantified-tasks.md) defines the issue scores and Vicky's direct/planned route policy. Repository instructions chain the global discovery and generation skills without modifying those skills.
+
+Validate a generated issue body with `python3 .agents/scripts/quantified_task.py <issue-body.md>`, adding `--bug` or `--planning-handoff-approved` when applicable. The validator checks structure and scores and calculates derived values; it does not replace maintainer review or future stage preflights.
 
 Agent model calls use the `vicky-agents` GitHub environment and short-lived OIDC tokens from the workflow's **Sign in to OpenCode** step. No long-lived OpenCode API key or Supabase deployment secret belongs in that environment. The existing `development` environment remains dedicated to Supabase deployment and its credentials.
 
@@ -122,7 +125,7 @@ This workflow provides repeatable checks, not the isolated specialized-agent exp
 
 ## Source and instruction review
 
-Reviewed on 2026-12-26; planning-workflow sources added and reviewed on 2026-12-28:
+Reviewed on 2026-12-26; planning-workflow sources added on 2026-12-28 and Quantified Tasks sources reviewed on 2026-12-29:
 
 | Source | Pin or current revision |
 |---|---|
@@ -135,6 +138,7 @@ Reviewed on 2026-12-26; planning-workflow sources added and reviewed on 2026-12-
 | Skills CLI | 1.12.2 (requires Node.js 22.20.0 or newer) |
 | OpenCode CLI for Actions | 2.5.1 |
 | CLEAR checker / specification | Checker 0.4.0 with v0.3 statement rules; source hashes in `.agents/clear/SHA256SUMS` |
+| Quantified Tasks | Overview, planning, estimation, stability, and rules pages reviewed 2026-12-29; links in `docs/agents/quantified-tasks.md` |
 | OpenCode Console OIDC | `vicky-agents` environment; reviewed 2026-12-28 |
 | `skills_lint` | 0.5.5 |
 | Effective Dart | Dart 3.14 page, last updated 2026-12-11 |

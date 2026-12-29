@@ -7,7 +7,7 @@ Issue #27 selected the extraction direction (#46) and the A2UI hosting topology 
 ## Working agreement
 
 - **Milestones:** dependency-gated outcomes, not fixed dates or fixed-scope promises.
-- **Estimates:** the previous six-sprint calendar and 125-point commitment are retired. Re-estimate only during refinement when useful; old estimates are not carried forward.
+- **Estimates:** the previous six-sprint calendar and 125-point commitment are retired. New and refined agent-routed issues use Quantified Tasks Distance, Friction, and Relativity as defined in [Quantified Tasks planning and routing](docs/agents/quantified-tasks.md). Its two-week reference calibrates Distance without creating delivery commitments; historical estimate labels remain unchanged.
 - **Priorities:** P0 is required for the Android internal-testing MVP; P1 follows internal testing or is required before paid public availability; P2 is discovery or later roadmap work.
 - **Ordering:** dependencies and user value determine order. Do not start an issue before its dependencies and acceptance criteria are ready.
 - **Scope:** the first agentic MVP proves core Household workflows in both experiences. Later product lanes remain visible without blocking that proof.
@@ -37,7 +37,7 @@ Issue #27 selected the extraction direction (#46) and the A2UI hosting topology 
 
 | Milestone | Issues | Outcome |
 |---|---|---|
-| **M1 — Foundation and binding decisions** | #1, #2, #27, #28, #38, #50; #29–#31 under #1; #41–#42 under #2; #51–#55 under #50 | Runnable Flutter/Supabase foundation, canonical glossary and ADR, AI development harness, EU environments, extraction direction, A2UI A/B hosting decision, design contracts, and specialist delivery workflows |
+| **M1 — Foundation and binding decisions** | #1, #2, #27, #28, #38, #50; #29–#31 under #1; #41–#42 under #2; #51–#55 and #58 under #50 | Runnable Flutter/Supabase foundation, canonical glossary and ADR, AI development harness, EU environments, extraction direction, A2UI A/B hosting decision, design contracts, and specialist delivery workflows |
 | **M2 — Secure Household shell** | #3–#5, #32 | Authenticated Owner/Member access, one-Household membership, five-person limit, membership lifecycle and audit, Household RLS/private storage, and localized Expenses navigation |
 | **M3 — Complete Direct Household product** | #6–#15 | Shared manual and extracted Expenses, explicit review/confirmation, fixed categories, deterministic metrics, one shared list, Refunds, and recurrence |
 | **M4 — Optional Vicky Agent** | #33–#36 | Manual entitlement and per-Member opt-in, contextual A2UI panel, private conversations, grounded reads/drafts, guarded writes, Activity entries, and undo |
@@ -83,7 +83,7 @@ Issue #27 selected the extraction direction (#46) and the A2UI hosting topology 
 
 #41 and #42 are implementation tasks under #2. They link the hosted Frankfurt development project, separate local/dev/future-prod configuration, and configure CI deployment and Edge Function secrets. Provider-specific credential management and timeouts stay in #27, #9, and #35.
 
-#51–#55 are implementation tasks under #50. They add the CLEAR planning hand-off, OpenPencil design workflow, atomic-design pilot, independent PR reviews, and operational/knowledge verification in dependency order. Stage labels are applied only after human approval; ticket publication does not make every sub-issue agent-grabbable automatically.
+#51–#55 and #58 are implementation tasks under #50. They add the CLEAR planning hand-off, discovery and Quantified Tasks routing, OpenPencil design workflow, atomic-design pilot, independent PR reviews, and operational/knowledge verification in dependency order. Each actionable issue has one deliverable and a fresh main-targeted branch. Publication creates reviewed backlog work, not automatic agent execution; future stages require the approved label pair documented in [Agent delivery workflows](docs/agent-workflows.md).
 
 ## P1 — After Android internal testing
 

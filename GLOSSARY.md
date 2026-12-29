@@ -34,6 +34,21 @@ The Household-level commercial permission to use **Vicky Agent**. It is distinct
 **Activity entry**:
 A Household-visible record of an applied change and its acting **Member**. It does not contain private Chat content.
 
+**Discovery analysis**:
+The maintainer-confirmed shared understanding produced by interactive discovery and used to create a specification or GitHub issues. It is not route approval.
+
+**Planning hand-off**:
+Validated product, requirements, research, and dependency evidence recorded on a GitHub issue for maintainer review. It does not authorize execution by itself.
+
+**GitHub issue**:
+The canonical development work item. Each actionable design or implementation issue has one deliverable and one owning agent stage. Avoid: ticket in durable project documentation.
+
+**Quantified Tasks**:
+The planning method used to assess actionable development work through Impact, Gravity, Distance, Friction, and Relativity, with Origin and Caught for defects.
+
+**Route approval**:
+A maintainer's authorization for a specific agent stage and execution route. It is distinct from a **Member**'s product **Approval** of a **Proposal**.
+
 ## Expenses
 
 **Expense**:

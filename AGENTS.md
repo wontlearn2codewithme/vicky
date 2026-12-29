@@ -21,6 +21,9 @@
 - Planning runs only through explicit maintainer dispatch. Future implementation stages use GitHub issue labels, not Git tags, and wait for their implementation tickets.
 - Agent jobs use the `vicky-agents` GitHub environment for short-lived OIDC model credentials. The `development` environment remains dedicated to Supabase deployment secrets.
 - Validate agent-authored hand-offs with the Vicky CLEAR vocabulary before publishing. Never let model output directly update issues, branches, or pull requests.
+- After `grill-with-docs` reaches confirmed shared understanding, offer `to-spec` or `to-tickets` and wait for the user's selection. Continue substantial specifications through `to-tickets`; keep global skills unchanged.
+- When creating or refining issues, follow [GitHub issue tracker](docs/agents/issue-tracker.md), [Triage and agent-route labels](docs/agents/triage-labels.md), and [Quantified Tasks planning and routing](docs/agents/quantified-tasks.md). Publish generated work with `needs-triage`, then inspect and remove any unapproved default stage label after the skill returns.
+- When #53 activates implementation, implementation owners invoke `@implement <issue/spec>` explicitly. Its bounded pre-review never replaces independent #54 reviews; planners, designers, and independent QA do not invoke it.
 
 ## Product boundaries
 

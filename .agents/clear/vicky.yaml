@@ -32,6 +32,16 @@ identifier_words:
   - frame
   - label
   - workflow
+  - impact
+  - gravity
+  - distance
+  - friction
+  - relativity
+  - origin
+  - caught
+  - energy
+  - volatility
+  - score
 
 approved_acronyms:
   A2UI: Agent-to-user interface protocol
@@ -42,17 +52,21 @@ approved_acronyms:
   OIDC: OpenID Connect
   PNG: Portable Network Graphics
   PR: pull request
+  QT: Quantified Tasks
   RLS: row-level security
   SHA: secure hash algorithm
 
 approved_verbs:
   - add
   - approve
+  - assess
   - block
   - check
   - compare
   - create
+  - decompose
   - document
+  - estimate
   - export
   - fetch
   - identify
@@ -71,7 +85,9 @@ approved_verbs:
   - report
   - request
   - research
+  - resolve
   - review
+  - route
   - run
   - skip
   - start
@@ -82,6 +98,14 @@ approved_verbs:
   - write
 
 glossary:
+  Discovery analysis:
+    aliases: [discovery document]
+  Planning hand-off:
+    aliases: [implementation approval]
+  Route approval:
+    aliases: [product approval]
+  Quantified Tasks:
+    aliases: [story points]
   Household:
     aliases: [household account]
   Member:

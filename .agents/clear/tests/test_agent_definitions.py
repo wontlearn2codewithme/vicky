@@ -56,6 +56,12 @@ class AgentDefinitionTests(unittest.TestCase):
                 self.assertTrue(shell_rules)
                 self.assertTrue(all(rule["effect"] == "deny" for rule in shell_rules))
 
+    def test_all_planning_roles_read_quantified_task_instructions(self):
+        for name in [*EXPECTED_MODELS, "delivery-coordinator"]:
+            with self.subTest(agent=name):
+                text = (ROOT / ".opencode" / "agents" / f"{name}.md").read_text()
+                self.assertIn("docs/agents/quantified-tasks.md", text)
+
     def test_coordinator_is_deny_by_default_with_only_planning_subagents(self):
         path = ROOT / ".opencode" / "agents" / "delivery-coordinator.md"
         frontmatter = yaml.safe_load(path.read_text().split("---", 2)[1])
