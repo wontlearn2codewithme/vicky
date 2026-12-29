@@ -37,11 +37,7 @@ identifier_words:
   - distance
   - friction
   - relativity
-  - origin
-  - caught
-  - energy
   - volatility
-  - score
 
 approved_acronyms:
   A2UI: Agent-to-user interface protocol
@@ -97,15 +93,8 @@ approved_verbs:
   - validate
   - write
 
+# Aliases are banned-phrase errors: use only for true deprecated synonyms.
 glossary:
-  Discovery analysis:
-    aliases: [discovery document]
-  Planning hand-off:
-    aliases: [implementation approval]
-  Route approval:
-    aliases: [product approval]
-  Quantified Tasks:
-    aliases: [story points]
   Household:
     aliases: [household account]
   Member:

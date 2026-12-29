@@ -45,8 +45,8 @@ def _defect_score(label: str, value: str) -> int:
 
 
 def parse_quantified_task(body: str, *, bug: bool = False) -> QuantifiedTask:
-    if body.count(START) != 1 or body.count(END) != 1:
-        raise ValueError("Expected exactly one Quantified Tasks marker pair")
+    if body.count(START) != 1 or body.count(END) != 1 or body.index(START) > body.index(END):
+        raise ValueError("Expected exactly one ordered Quantified Tasks marker pair")
     section = body.split(START, 1)[1].split(END, 1)[0]
     values: dict[str, str] = {}
     for line in section.strip().splitlines():
@@ -61,6 +61,10 @@ def parse_quantified_task(body: str, *, bug: bool = False) -> QuantifiedTask:
     for field in RATIONALE_FIELDS:
         if not values[field]:
             raise ValueError(f"{field} must explain the selected score")
+    origin = _defect_score("Origin", values["Origin"]) if "Origin" in values else None
+    caught = _defect_score("Caught", values["Caught"]) if "Caught" in values else None
+    if origin is not None and caught is not None and caught < origin:
+        raise ValueError("Caught must not precede Origin")
     return QuantifiedTask(
         impact=_score("Impact", values["Impact"]),
         gravity=_score("Gravity", values["Gravity"]),
@@ -69,8 +73,8 @@ def parse_quantified_task(body: str, *, bug: bool = False) -> QuantifiedTask:
         relativity=_score("Relativity", values["Relativity"]),
         gravity_rationale=values["Gravity rationale"],
         relativity_rationale=values["Relativity rationale"],
-        origin=_defect_score("Origin", values["Origin"]) if "Origin" in values else None,
-        caught=_defect_score("Caught", values["Caught"]) if "Caught" in values else None,
+        origin=origin,
+        caught=caught,
     )
 
 

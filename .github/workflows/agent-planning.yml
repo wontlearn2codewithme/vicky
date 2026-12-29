@@ -43,7 +43,7 @@ jobs:
           python3 -m pip install --requirement .agents/clear/requirements.txt
       - name: Verify vendored CLEAR source hashes
         run: shasum -a 256 -c .agents/clear/SHA256SUMS
-      - name: Run CLEAR and issue-handoff tests
+      - name: Run CLEAR, issue-handoff, and Quantified Tasks tests
         run: python3 -m unittest discover -s .agents/clear/tests -v
       - name: Lint the planning workflow
         run: |

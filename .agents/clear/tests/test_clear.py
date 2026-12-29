@@ -144,6 +144,16 @@ class ClearTests(unittest.TestCase):
         )
         self.assertEqual(validate(message).verdict, "PASS")
 
+    def test_distinct_planning_and_quantified_task_terms_are_not_aliases(self):
+        message = message_for(
+            "delivery-coordinator",
+            "[FACT] Implementation approval remains a separate human gate after planning. [src:GLOSSARY.md]\n"
+            "[FACT] Route approval differs from product approval. [src:GLOSSARY.md]\n"
+            "[FACT] The retired 125-point commitment used story points. [src:BACKLOG.md]\n"
+            "[FACT] Discovery analysis remains in conversation rather than a discovery document. [src:docs/agents/issue-tracker.md]",
+        )
+        self.assertEqual(validate(message).verdict, "PASS")
+
     def test_extracts_text_event_from_ndjson(self):
         expected = message_for("delivery-coordinator")
         output = json.dumps({"type": "text", "part": {"text": expected}})

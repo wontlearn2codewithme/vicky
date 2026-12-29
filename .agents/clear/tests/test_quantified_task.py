@@ -45,9 +45,12 @@ class QuantifiedTaskTests(unittest.TestCase):
                 parse_quantified_task(task_body(**{field: ""}))
 
     def test_triage_scores_are_not_treated_as_low_scores(self):
-        task = parse_quantified_task(task_body(Impact="Triage", Distance="Triage"))
+        for field in ("Impact", "Gravity", "Distance", "Friction", "Relativity"):
+            with self.subTest(field=field):
+                task = parse_quantified_task(task_body(**{field: "Triage"}))
+                self.assertEqual(evaluate_route(task), "not-ready")
 
-        self.assertEqual(evaluate_route(task), "not-ready")
+        task = parse_quantified_task(task_body(Distance="Triage"))
         with self.assertRaisesRegex(ValueError, "Energy Points require"):
             energy_points(task)
 
@@ -67,6 +70,10 @@ class QuantifiedTaskTests(unittest.TestCase):
             ({"Friction": "2"}, True, "direct"),
             ({"Distance": "3"}, False, "plan"),
             ({"Distance": "3"}, True, "planned"),
+            ({"Distance": "2", "Friction": "2", "Relativity": "3"}, False, "plan"),
+            ({"Distance": "4"}, False, "plan"),
+            ({"Friction": "3"}, False, "plan"),
+            ({"Friction": "4"}, False, "plan"),
             ({"Distance": "4", "Friction": "4", "Relativity": "3"}, True, "planned"),
             ({"Distance": "5"}, True, "decompose"),
             ({"Distance": "3", "Friction": "5"}, True, "spike"),
@@ -88,9 +95,21 @@ class QuantifiedTaskTests(unittest.TestCase):
         task = parse_quantified_task(task_body(Origin="2", Caught="4"), bug=True)
         self.assertEqual(issue_volatility(task), 6)
 
+        with self.assertRaisesRegex(ValueError, "Caught must not precede Origin"):
+            parse_quantified_task(task_body(Origin="5", Caught="1"), bug=True)
+
     def test_requires_marker_pair_and_every_required_field(self):
         with self.assertRaisesRegex(ValueError, "marker pair"):
             parse_quantified_task("No Quantified Tasks section")
+
+        reversed_markers = task_body().replace(
+            "<!-- agent:quantified-task:start -->", "START"
+        ).replace("<!-- agent:quantified-task:end -->", "END")
+        reversed_markers = reversed_markers.replace("START", "<!-- agent:quantified-task:end -->").replace(
+            "END", "<!-- agent:quantified-task:start -->"
+        )
+        with self.assertRaisesRegex(ValueError, "ordered.*marker pair"):
+            parse_quantified_task(reversed_markers)
 
         fields = (
             "Impact",

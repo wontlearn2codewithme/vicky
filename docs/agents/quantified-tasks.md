@@ -36,7 +36,7 @@ Relativity rationale: The existing seam is understood and no material unknown re
 <!-- agent:quantified-task:end -->
 ```
 
-For a bug, add `Origin: <1-5>` and `Caught: <1-5>` before the end marker. Origin and Caught identify the Planning, Design, Implementation, Verification, or Production phases in which the defect was introduced and detected.
+For a bug, add `Origin: <1-5>` and `Caught: <1-5>` before the end marker. Use `1 = Planning`, `2 = Design`, `3 = Implementation`, `4 = Verification`, and `5 = Production` for the phases in which the defect was introduced and detected. Caught must not precede Origin.
 
 Validate a saved issue body from the repository root:
 
