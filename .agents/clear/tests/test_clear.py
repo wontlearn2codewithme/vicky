@@ -44,6 +44,7 @@ def message_for(agent: str, extra: str = "") -> str:
         "[INFER:HIGH] User need: maintainers need validated planning evidence. [src:issue-51]\n"
         "[INFER:HIGH] Requirement: preserve human approval gates. [src:issue-51]\n"
         "[INFER:HIGH] User story: a maintainer reviews requirements before execution. [src:issue-51]\n"
+        "[INFER:HIGH] Acceptance criteria: planning output remains testable. [src:issue-51]\n"
         "[INFER:HIGH] Edge cases: missing dependencies block execution. [src:issue-51]"
     )
     if extra:
@@ -73,8 +74,36 @@ class ClearTests(unittest.TestCase):
             f"REF: {REF}\n\n"
             "[FACT] The planning hand-off contains testable acceptance criteria. [src:issue-51]"
         )
-        with self.assertRaisesRegex(ValueError, "user needs, requirements, user stories, edge cases"):
+        with self.assertRaisesRegex(
+            ValueError, "user needs, requirements, user stories, acceptance criteria, edge cases"
+        ):
             validate_planning_content(incomplete)
+
+    def test_planning_content_accepts_plural_and_existing_acceptance_labels(self):
+        message = message_for("delivery-coordinator")
+        message = message.replace("User need:", "User needs:")
+        message = message.replace("Requirement:", "Requirements:")
+        message = message.replace("User story:", "User stories:")
+        message = message.replace("Acceptance criteria:", "Acceptance activation:")
+        message = message.replace("Edge cases:", "Edge case:")
+        validate_planning_content(message)
+
+    def test_planning_content_rejects_negation_and_quoted_keywords(self):
+        statements = (
+            "[FACT] No user need, requirement, user story, acceptance criteria, or edge case is included. [src:issue-51]",
+            "[QUOTE] User need: requirement, user story, acceptance criteria, and edge cases. [src:issue-51]",
+        )
+        for statement in statements:
+            with self.subTest(statement=statement):
+                message = (
+                    "FROM: delivery-coordinator\n"
+                    "TO: repository-maintainers\n"
+                    "INTENT: REPORT\n"
+                    f"REF: {REF}\n\n"
+                    f"{statement}"
+                )
+                with self.assertRaisesRegex(ValueError, "Missing planning content"):
+                    validate_planning_content(message)
 
     def test_environment_and_git_tag_facts_use_distinct_vocabulary(self):
         message = message_for(

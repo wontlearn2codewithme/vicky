@@ -64,10 +64,10 @@ class AgentDefinitionTests(unittest.TestCase):
                         ("read", "*"),
                         ("read", "*.env.example"),
                         ("glob", "*"),
-                        ("grep", "*"),
                         ("webfetch", "*"),
                     },
                 )
+                self.assertNotIn(("grep", "*"), allowed)
                 if name == "technical-researcher":
                     self.assertIn(("webfetch", "*"), allowed)
                 else:
@@ -107,6 +107,7 @@ class AgentDefinitionTests(unittest.TestCase):
         )
         self.assertFalse(any(rule["action"] == "shell" and rule["effect"] == "allow" for rule in permissions))
         self.assertFalse(any(rule["action"] == "edit" and rule["effect"] == "allow" for rule in permissions))
+        self.assertFalse(any(rule["action"] == "grep" and rule["effect"] == "allow" for rule in permissions))
 
     def test_coordinator_is_deny_by_default_with_only_planning_subagents(self):
         path = ROOT / ".opencode" / "agents" / "delivery-coordinator.md"
@@ -123,6 +124,7 @@ class AgentDefinitionTests(unittest.TestCase):
         self.assertIn(("read", "*.env"), denied)
         self.assertIn(("read", "*.env.*"), denied)
         self.assertIn(("external_directory", "*"), denied)
+        self.assertFalse(any(rule["action"] == "grep" and rule["effect"] == "allow" for rule in permissions))
         allowed_subagents = {
             rule["resource"]
             for rule in permissions

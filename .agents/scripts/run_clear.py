@@ -103,17 +103,23 @@ def report_warnings(result) -> None:
 
 
 def validate_planning_content(message: str) -> None:
-    text = "\n".join(
-        statement.raw.casefold() for statement in clear_check.parse_message(message).statements
-    )
+    statements = [
+        statement.body.casefold()
+        for statement in clear_check.parse_message(message).statements
+        if statement.type in {"FACT", "INFER"}
+    ]
     required = {
-        "user needs": "user need",
-        "requirements": "requirement",
-        "user stories": "user story",
-        "acceptance criteria": "acceptance criteria",
-        "edge cases": "edge case",
+        "user needs": r"^user needs?\s*:",
+        "requirements": r"^requirements?\s*:",
+        "user stories": r"^user stor(?:y|ies)\s*:",
+        "acceptance criteria": r"^acceptance(?:\s+[a-z-]+)*\s*:",
+        "edge cases": r"^edge cases?\s*:",
     }
-    missing = [label for label, marker in required.items() if marker not in text]
+    missing = [
+        label
+        for label, pattern in required.items()
+        if not any(re.search(pattern, statement) for statement in statements)
+    ]
     if missing:
         raise ValueError(f"Missing planning content: {', '.join(missing)}")
 
