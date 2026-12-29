@@ -95,6 +95,9 @@ class QuantifiedTaskTests(unittest.TestCase):
         task = parse_quantified_task(task_body(Origin="2", Caught="4"), bug=True)
         self.assertEqual(issue_volatility(task), 6)
 
+        same_phase = parse_quantified_task(task_body(Origin="2", Caught="2"), bug=True)
+        self.assertEqual(issue_volatility(same_phase), 0)
+
         with self.assertRaisesRegex(ValueError, "Caught must not precede Origin"):
             parse_quantified_task(task_body(Origin="5", Caught="1"), bug=True)
 
