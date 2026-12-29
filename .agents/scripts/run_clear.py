@@ -119,7 +119,11 @@ def validate_planning_content(message: str) -> None:
     missing = []
     for label, pattern in required.items():
         contents = [match.group(1) for statement in statements if (match := re.match(pattern, statement))]
-        if not any(len(re.findall(r"[a-z0-9]+", content)) >= 3 for content in contents):
+        if not any(
+            len(re.findall(r"[a-z0-9]+", content)) >= 3
+            and not re.match(r"(?:no|none)\b[^.]*\b(?:included|documented|provided|covered)\b", content)
+            for content in contents
+        ):
             missing.append(label)
     if missing:
         raise ValueError(f"Missing planning content: {', '.join(missing)}")
@@ -165,11 +169,44 @@ def run_opencode(agent: str, prompt: str, model: str, cwd: Path) -> str:
 Runner = Callable[[str, str, str, Path], str]
 
 
-def _statement_signature(message: str) -> Counter[str]:
-    return Counter(
-        re.sub(r"\s+", " ", statement.body.strip()).casefold()
-        for statement in clear_check.parse_message(message).statements
+def _statement_key(statement) -> tuple[str | None, str]:
+    body = re.sub(r"\s+", " ", statement.body.strip()).casefold()
+    return statement.type, body
+
+
+def _source_repair_rank(statement) -> int:
+    if not statement.sources:
+        return 2
+    return int(any(not clear_check.SRC_OK_RE.fullmatch(source) for source in statement.sources))
+
+
+def _sources_preserved(original, repaired) -> bool:
+    original_sources = Counter(original.sources)
+    repaired_sources = Counter(repaired.sources)
+    if _source_repair_rank(original) == 0:
+        return repaired_sources == original_sources
+    if not original.sources:
+        return len(repaired.sources) <= 1
+    return len(repaired.sources) == len(original.sources) and all(
+        repaired_sources[source] >= count
+        for source, count in original_sources.items()
+        if clear_check.SRC_OK_RE.fullmatch(source)
     )
+
+
+def _retry_preserves_statements(first: str, second: str) -> bool:
+    original = clear_check.parse_message(first).statements
+    remaining = list(clear_check.parse_message(second).statements)
+    if Counter(map(_statement_key, original)) != Counter(map(_statement_key, remaining)):
+        return False
+    for statement in sorted(original, key=_source_repair_rank):
+        for index, candidate in enumerate(remaining):
+            if _statement_key(statement) == _statement_key(candidate) and _sources_preserved(statement, candidate):
+                remaining.pop(index)
+                break
+        else:
+            return False
+    return not remaining
 
 
 def produce_clear(
@@ -194,7 +231,8 @@ def produce_clear(
 
     repair_prompt = (
         "Rewrite only the formatting of the supplied assistant response as valid CLEAR. "
-        "Preserve every statement body; repair tags, confidence, source markers, and ordering only as required. "
+        "Preserve every statement body, type, and valid citation. Repair confidence, malformed or missing source markers, "
+        "and ordering only as required. "
         "Return only the corrected CLEAR message with no Markdown fence. "
         "Use the repository's Vicky vocabulary and satisfy the expected envelope and checker findings.\n\n"
         f"Expected envelope: {expected}\n"
@@ -206,7 +244,7 @@ def produce_clear(
     second = extract_clear(runner(agent, repair_prompt, model, cwd))
     second_result = validate(second, expected, required_one_of)
     if second_result.verdict == "PASS":
-        if _statement_signature(first) != _statement_signature(second):
+        if not _retry_preserves_statements(first, second):
             raise ValueError("The formatting retry changed statement content")
         print(f"Validated {agent} after formatting retry", file=sys.stderr)
         report_warnings(second_result)

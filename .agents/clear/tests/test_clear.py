@@ -94,7 +94,7 @@ class ClearTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "acceptance criteria"):
             validate_planning_content(acceptance_alias)
 
-        for placeholder in ("none.", "TBD.", "not applicable."):
+        for placeholder in ("none.", "TBD.", "not applicable.", "no user needs are included."):
             with self.subTest(placeholder=placeholder):
                 omission = message_for("delivery-coordinator").replace(
                     "User need: maintainers need validated planning evidence.",
@@ -203,6 +203,7 @@ class ClearTests(unittest.TestCase):
         invalid_messages = (
             valid.replace("[INFER:HIGH]", "[INFER]"),
             valid.replace("[src:issue-51]", "[src:]"),
+            valid.replace(" [src:issue-51]", "").replace("TO: delivery-coordinator", "TO: wrong-recipient"),
             reordered,
         )
         expected = envelope("product-planner", "delivery-coordinator", "REPORT", REF)
@@ -219,6 +220,33 @@ class ClearTests(unittest.TestCase):
                     runner=lambda *_: next(responses),
                 )
                 self.assertEqual(result, valid.strip())
+
+    def test_retry_cannot_change_statement_types_or_valid_citations(self):
+        valid = message_for("delivery-coordinator")
+        fact = "The planning hand-off contains testable acceptance criteria."
+        inference = "User need: maintainers need validated planning evidence."
+        swapped = valid.replace(fact, "temporary statement").replace(inference, fact).replace(
+            "temporary statement", inference
+        )
+        changed_messages = (
+            valid.replace("[INFER:HIGH]", "[FACT]", 1),
+            valid.replace("[FACT]", "[INFER:LOW]", 1),
+            swapped,
+            valid.replace(" [src:issue-51]", ""),
+            valid.replace("src:issue-51", "src:issue-999"),
+        )
+        for changed in changed_messages:
+            with self.subTest(changed=changed):
+                responses = iter((valid.replace("TO: repository-maintainers", "TO: wrong-recipient"), changed))
+                with self.assertRaisesRegex(ValueError, "changed statement content"):
+                    produce_clear(
+                        "delivery-coordinator",
+                        "prompt",
+                        COORDINATOR_MODEL,
+                        ROOT,
+                        FINAL_ENVELOPE,
+                        runner=lambda *_: next(responses),
+                    )
 
     def test_retry_cannot_regenerate_or_change_statement_content(self):
         valid = message_for("delivery-coordinator")
