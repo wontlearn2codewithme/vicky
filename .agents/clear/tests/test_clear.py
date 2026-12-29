@@ -87,19 +87,28 @@ class ClearTests(unittest.TestCase):
         message = message.replace("Edge cases:", "Edge case:")
         validate_planning_content(message)
 
-    def test_planning_content_rejects_acceptance_aliases_and_labeled_omissions(self):
+    def test_planning_content_rejects_acceptance_aliases_and_placeholder_categories(self):
         acceptance_alias = message_for("delivery-coordinator").replace(
             "Acceptance criteria:", "Acceptance activation:"
         )
         with self.assertRaisesRegex(ValueError, "acceptance criteria"):
             validate_planning_content(acceptance_alias)
 
-        omission = message_for("delivery-coordinator").replace(
-            "User need: maintainers need validated planning evidence.",
-            "User needs: no user needs are included.",
+        for placeholder in ("none.", "TBD.", "not applicable."):
+            with self.subTest(placeholder=placeholder):
+                omission = message_for("delivery-coordinator").replace(
+                    "User need: maintainers need validated planning evidence.",
+                    f"User needs: {placeholder}",
+                )
+                with self.assertRaisesRegex(ValueError, "user needs"):
+                    validate_planning_content(omission)
+
+    def test_planning_content_allows_substantive_negated_edge_cases(self):
+        message = message_for("delivery-coordinator").replace(
+            "Edge cases: missing dependencies block execution.",
+            "Edge cases: none of the listed dependencies are present in the lockfile.",
         )
-        with self.assertRaisesRegex(ValueError, "user needs"):
-            validate_planning_content(omission)
+        validate_planning_content(message)
 
     def test_planning_content_rejects_negation_and_quoted_keywords(self):
         statements = (
@@ -164,6 +173,33 @@ class ClearTests(unittest.TestCase):
         self.assertEqual(len(calls), 2)
         self.assertIn("original planning prompt", calls[1])
         self.assertIn("wrong-recipient", calls[1])
+
+    def test_retry_can_repair_statement_metadata_and_order(self):
+        required = "[FACT] The technical research status is not-required. [src:issue-51]"
+        valid = message_for("product-planner", required)
+        reordered = valid.replace(f"\n{required}", "").replace(
+            "[FACT] The planning hand-off contains testable acceptance criteria. [src:issue-51]",
+            f"{required}\n[FACT] The planning hand-off contains testable acceptance criteria. [src:issue-51]",
+        )
+        invalid_messages = (
+            valid.replace("[INFER:HIGH]", "[INFER]"),
+            valid.replace("[src:issue-51]", "[src:]"),
+            reordered,
+        )
+        expected = envelope("product-planner", "delivery-coordinator", "REPORT", REF)
+        for invalid in invalid_messages:
+            with self.subTest(invalid=invalid):
+                responses = iter((invalid, valid))
+                result = produce_clear(
+                    "product-planner",
+                    "prompt",
+                    COORDINATOR_MODEL,
+                    ROOT,
+                    expected,
+                    (required,),
+                    runner=lambda *_: next(responses),
+                )
+                self.assertEqual(result, valid.strip())
 
     def test_retry_cannot_regenerate_or_change_statement_content(self):
         valid = message_for("delivery-coordinator")

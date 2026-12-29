@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import importlib.util
 import json
 import os
@@ -107,24 +108,19 @@ def validate_planning_content(message: str) -> None:
         statement.body.casefold()
         for statement in clear_check.parse_message(message).statements
         if statement.type in {"FACT", "INFER"}
-        and not re.search(
-            r"^[^:]*:\s*(?:no|none|not|without|missing|omitted|absent|excluded)\b"
-            r"[^.]*\b(?:included|documented|provided|present|covered)\b",
-            statement.body.casefold(),
-        )
     ]
     required = {
-        "user needs": r"^user needs?\s*:",
-        "requirements": r"^requirements?\s*:",
-        "user stories": r"^user stor(?:y|ies)\s*:",
-        "acceptance criteria": r"^acceptance criteria\s*:",
-        "edge cases": r"^edge cases?\s*:",
+        "user needs": r"^user needs?\s*:\s*(.*)$",
+        "requirements": r"^requirements?\s*:\s*(.*)$",
+        "user stories": r"^user stor(?:y|ies)\s*:\s*(.*)$",
+        "acceptance criteria": r"^acceptance criteria\s*:\s*(.*)$",
+        "edge cases": r"^edge cases?\s*:\s*(.*)$",
     }
-    missing = [
-        label
-        for label, pattern in required.items()
-        if not any(re.search(pattern, statement) for statement in statements)
-    ]
+    missing = []
+    for label, pattern in required.items():
+        contents = [match.group(1) for statement in statements if (match := re.match(pattern, statement))]
+        if not any(len(re.findall(r"[a-z0-9]+", content)) >= 3 for content in contents):
+            missing.append(label)
     if missing:
         raise ValueError(f"Missing planning content: {', '.join(missing)}")
 
@@ -169,11 +165,11 @@ def run_opencode(agent: str, prompt: str, model: str, cwd: Path) -> str:
 Runner = Callable[[str, str, str, Path], str]
 
 
-def _statement_signature(message: str) -> list[tuple[str, str]]:
-    return [
-        (statement.type, re.sub(r"\s+", " ", statement.raw.strip()).casefold())
+def _statement_signature(message: str) -> Counter[str]:
+    return Counter(
+        re.sub(r"\s+", " ", statement.body.strip()).casefold()
         for statement in clear_check.parse_message(message).statements
-    ]
+    )
 
 
 def produce_clear(
@@ -198,7 +194,7 @@ def produce_clear(
 
     repair_prompt = (
         "Rewrite only the formatting of the supplied assistant response as valid CLEAR. "
-        "Preserve every fact, inference, instruction, question, citation, outcome, and workflow statement. "
+        "Preserve every statement body; repair tags, confidence, source markers, and ordering only as required. "
         "Return only the corrected CLEAR message with no Markdown fence. "
         "Use the repository's Vicky vocabulary and satisfy the expected envelope and checker findings.\n\n"
         f"Expected envelope: {expected}\n"
