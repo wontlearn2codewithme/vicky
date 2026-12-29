@@ -64,6 +64,7 @@ class QuantifiedTaskTests(unittest.TestCase):
 
     def test_planned_route_requires_handoff_and_respects_stop_cases(self):
         cases = (
+            ({"Friction": "2"}, True, "direct"),
             ({"Distance": "3"}, False, "plan"),
             ({"Distance": "3"}, True, "planned"),
             ({"Distance": "4", "Friction": "4", "Relativity": "3"}, True, "planned"),
@@ -86,6 +87,26 @@ class QuantifiedTaskTests(unittest.TestCase):
 
         task = parse_quantified_task(task_body(Origin="2", Caught="4"), bug=True)
         self.assertEqual(issue_volatility(task), 6)
+
+    def test_requires_marker_pair_and_every_required_field(self):
+        with self.assertRaisesRegex(ValueError, "marker pair"):
+            parse_quantified_task("No Quantified Tasks section")
+
+        fields = (
+            "Impact",
+            "Gravity",
+            "Distance",
+            "Friction",
+            "Relativity",
+            "Gravity rationale",
+            "Relativity rationale",
+        )
+        for field in fields:
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, field):
+                body = "\n".join(
+                    line for line in task_body().splitlines() if not line.startswith(f"{field}:")
+                )
+                parse_quantified_task(body)
 
     def test_rejects_malformed_scores_and_duplicate_lines(self):
         cases = (

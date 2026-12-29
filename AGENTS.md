@@ -18,7 +18,7 @@
 ## Agent delivery workflows
 
 - Read [docs/agent-workflows.md](docs/agent-workflows.md) before changing issue-driven agents, labels, CI identity, or CLEAR communication.
-- Planning runs only through explicit maintainer dispatch. Future implementation stages use GitHub issue labels, not Git tags, and wait for their implementation tickets.
+- Planning runs only through explicit maintainer dispatch. Future implementation stages use GitHub issue labels, not Git tags, and wait for their implementation issues.
 - Agent jobs use the `vicky-agents` GitHub environment for short-lived OIDC model credentials. The `development` environment remains dedicated to Supabase deployment secrets.
 - Validate agent-authored hand-offs with the Vicky CLEAR vocabulary before publishing. Never let model output directly update issues, branches, or pull requests.
 - After `grill-with-docs` reaches confirmed shared understanding, offer `to-spec` or `to-tickets` and wait for the user's selection. Continue substantial specifications through `to-tickets`; keep global skills unchanged.

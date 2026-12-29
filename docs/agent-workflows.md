@@ -2,7 +2,7 @@
 
 Vicky uses project-scoped OpenCode V2 agents locally through Herdr and in GitHub Actions. The workflow is human-gated: agents plan and produce evidence, while maintainers approve each following stage and every merge, deployment, and release.
 
-Issue #50 tracks the complete delivery system. **Issue #51 implements only the planning stage. Issue #58 adds discovery, Quantified Tasks validation, and routing contracts without activating execution.** Design, implementation, and PR-review triggers remain inactive until their respective tickets are complete.
+Issue #50 tracks the complete delivery system. **Issue #51 implements only the planning stage. Issue #58 adds discovery, Quantified Tasks validation, and routing contracts without activating execution.** Design, implementation, and PR-review triggers remain inactive until their respective issues are complete.
 
 ## Discovery and issue generation
 
@@ -14,14 +14,9 @@ Generated specifications and issues use native Markdown, native sub-issues and b
 
 Planning runs **only when a maintainer explicitly starts it** through the local script or `workflow_dispatch`. No issue label or other repository event starts planning.
 
-Design and implementation automation uses GitHub issue **labels**, not Git tags. A stage starts only with exactly one stage label and one maintainer-applied route-approval label:
+Design and implementation automation uses GitHub issue **labels**, not Git tags. `ready-for-design` and `ready-for-agent` select their respective future stages; `agent-approved: direct` or `agent-approved: planned` supplies route approval. The valid pairs and rejection behavior are defined in [Triage and agent-route labels](agents/triage-labels.md), and QT thresholds live in [Quantified Tasks planning and routing](agents/quantified-tasks.md).
 
-| Stage | Direct QT route | Approved Planning hand-off |
-|---|---|---|
-| Design, reserved for #52 | `ready-for-design` + `agent-approved: direct` | `ready-for-design` + `agent-approved: planned` |
-| Implementation, reserved for #53 | `ready-for-agent` + `agent-approved: direct` | `ready-for-agent` + `agent-approved: planned` |
-
-`agent-in-progress` is the per-issue ownership lock. `agent-blocked` means a started stage failed or exhausted its attempts; an invalid route that never ran does not use it. The QT direct/planned thresholds and stop cases live in [Quantified Tasks planning and routing](agents/quantified-tasks.md).
+`agent-in-progress` is the per-issue ownership lock. `agent-blocked` means a started stage failed or exhausted its attempts; an invalid route that never ran does not use it.
 
 Only repository users with **write**, **maintain**, or **admin** permission can start a manually dispatched run or authorize a route. Existing labels are not scanned, no schedule starts work, and closing a blocker never dispatches the dependent issue. To retry after a failure, inspect the run, correct the issue, and use a fresh explicit dispatch or label pair.
 
@@ -51,13 +46,11 @@ Runs are serialized per issue. Starting a run adds `agent-in-progress`; an issue
 
 Successful runs remove `agent-in-progress` and any earlier `agent-blocked` label. Failed runs remove `agent-in-progress`, add `agent-blocked`, and publish a CLEAR failure status with the Actions run link. Issue content is updated only after the planning report passes validation.
 
-Future design and implementation workflows validate actor permission, the stage/approval pair, QT route, deliverable, Planning hand-off where required, and native blockers before OIDC sign-in. An invalid route removes the stage label, restores `needs-triage`, and publishes a CLEAR **not run** explanation without model spending. Native dependencies gate execution but never apply labels automatically.
+Future design and implementation workflows run the [route preflight](agents/triage-labels.md) before OIDC sign-in. Native dependencies gate execution but never apply labels automatically.
 
 ## Single-purpose issues and branches
 
-Each issue owns one deliverable and one agent stage. Work producing a reviewable design artifact is split into a design issue and a separate implementation issue blocked by it. Every issue uses a fresh branch and PR targeting `main`, with bounded corrections retained on the same open PR branch. No shared integration branch or cross-issue branch reuse is permitted.
-
-A required design PR merges before implementation starts from current `main`. The final PR closes its own issue; specification parents close manually after their children complete. Independent issues may execute concurrently, while GitHub and human review serialize merges. Every merge, deployment, and release remains human-controlled.
+Each issue owns one deliverable and one agent stage, with a fresh branch and PR targeting `main`. Design/implementation splitting, native dependencies, corrections, closing behavior, and concurrency rules live in [GitHub issue tracker](agents/issue-tracker.md). Every merge, deployment, and release remains human-controlled.
 
 When #53 activates implementation, the implementation owner explicitly invokes `@implement <issue/spec>`. Its TDD, commits, and bounded Standards/Spec pre-review do not replace independent #54 Code, Security, Acceptance, and conditional Visual reviews. Planners, designers, and independent QA do not invoke `@implement`.
 
@@ -108,7 +101,7 @@ python3 .agents/scripts/local_planning.py 51
 
 Add `--fallback` to perform planning directly with `hy4-flash`. The script validates the numeric issue argument before fetching anything and returns the validated report directly, with no additional coordinator response or shell argument expansion.
 
-The script fetches the issue with the maintainer's authenticated GitHub CLI, runs the same deterministic per-role planning and validation pipeline, and returns the validated CLEAR report without editing the repository or external systems. The script supports planning only; design and implementation remain in their implementation tickets.
+The script fetches the issue with the maintainer's authenticated GitHub CLI, runs the same deterministic per-role planning and validation pipeline, and returns the validated CLEAR report without editing the repository or external systems. The script supports planning only; design and implementation remain in their implementation issues.
 
 ## Knowledge ownership
 
