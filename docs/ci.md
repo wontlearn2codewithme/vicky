@@ -34,6 +34,12 @@ npx supabase db lint --level warning --fail-on warning
 
 `db reset` recreates the checked-in empty baseline, and `db lint` checks the live `public` schema with warnings fatal (the CLI does not fail on findings by default). **`db reset` destroys local database changes.** Locally, use it to validate the baseline, never as a routine command against valuable local data.
 
+## Agent planning
+
+`.github/workflows/agent-planning.yml` adds a credential-free `validate` job on pull requests and pushes to `main`. It runs the CLEAR, issue-handoff, and Quantified Tasks unit tests, verifies the actionlint archive checksum and workflow syntax, and confirms that OpenCode discovers the project agents. These checks need no model token.
+
+The separate `planning` job runs only through explicit manual dispatch, never from an issue label or other repository event. It uses the `vicky-agents` environment and the workflow's OIDC token exchange, not a long-lived OpenCode secret. It requires `id-token: write`, `contents: read`, and `issues: write`; it does not run on the credential-free validation path. See [Agent delivery workflows](agent-workflows.md) for labels, concurrency, publication gates, and the distinction from the Supabase `development` environment.
+
 ## Deployment
 
 `.github/workflows/deploy.yml` deploys Supabase changes on every push to `main` — never on pull requests — through the GitHub `development` environment. It installs the same pinned CLI (`npm ci`) and runs:

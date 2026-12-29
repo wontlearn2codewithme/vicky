@@ -1,0 +1,168 @@
+name: Agent planning
+
+on:
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: GitHub issue number to plan
+        required: true
+        type: string
+      fallback:
+        description: Perform planning directly with hy4-flash
+        required: false
+        default: false
+        type: boolean
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-issue-${{ inputs.issue_number || github.ref }}-planning
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate planning harness
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22.20.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+      - name: Install deterministic harness dependencies
+        run: |
+          npm install --global @opencode/cli@2.5.1
+          python3 -m pip install --requirement .agents/clear/requirements.txt
+      - name: Verify vendored CLEAR source hashes
+        run: shasum -a 256 -c .agents/clear/SHA256SUMS
+      - name: Run CLEAR, issue-handoff, and Quantified Tasks tests
+        run: python3 -m unittest discover -s .agents/clear/tests -v
+      - name: Lint the planning workflow
+        run: |
+          curl -fsSL https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o "$RUNNER_TEMP/actionlint.tar.gz"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/actionlint.tar.gz" | shasum -a 256 -c -
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/actionlint" .github/workflows/agent-planning.yml
+      - name: Verify OpenCode discovers project agents
+        run: opencode debug agents
+
+  planning:
+    name: Plan GitHub issue
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: vicky-agents
+    permissions:
+      id-token: write
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22.20.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+      - name: Install deterministic harness dependencies
+        run: |
+          npm install --global @opencode/cli@2.5.1
+          python3 -m pip install --requirement .agents/clear/requirements.txt
+      - name: Authorize trigger actor
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 .agents/scripts/issue_handoff.py authorize
+      - name: Start idempotent planning run
+        id: start
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE: ${{ inputs.issue_number }}
+          WORK: ${{ runner.temp }}/agent-planning
+        run: python3 .agents/scripts/issue_handoff.py start --issue "$ISSUE" --output-dir "$WORK"
+      - name: Disable unused Dart MCP for the planning runner
+        if: steps.start.outputs.started == 'true'
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("opencode.jsonc")
+          config = json.loads(path.read_text())
+          config["mcp"]["servers"]["dart"]["disabled"] = True
+          path.write_text(json.dumps(config, indent=2) + "\n")
+          PY
+      - name: Sign in to OpenCode
+        if: steps.start.outputs.started == 'true'
+        env:
+          AUDIENCE: https://opencode.ai/console
+        run: |
+          oidc=$(curl -sSf --oauth2-bearer "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$AUDIENCE" | jq -r .value)
+          token=$(curl -sSf https://opencode.ai/console/auth/oauth/token \
+            -d grant_type=urn:ietf:params:oauth:grant-type:token-exchange \
+            -d subject_token_type=urn:ietf:params:oauth:token-type:jwt \
+            -d client_id=sk_d43fd4a7-3cdf-438a-a38d-77bac353ce33 \
+            -d subject_token="$oidc" | jq -r .access_token)
+          echo "::add-mask::$token"
+          echo "OPENCODE_API_KEY=$token" >> "$GITHUB_ENV"
+      - name: Build planning prompt
+        if: steps.start.outputs.started == 'true'
+        env:
+          ISSUE: ${{ inputs.issue_number }}
+          WORK: ${{ runner.temp }}/agent-planning
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 .agents/scripts/planning_prompt.py --issue "$ISSUE" --run-id "$GITHUB_RUN_ID" --run-url "$RUN_URL" --issue-json "$WORK/issue.json" --output "$WORK/prompt.md"
+      - name: Record repository state before model calls
+        if: steps.start.outputs.started == 'true'
+        env:
+          WORK: ${{ runner.temp }}/agent-planning
+        run: git status --porcelain --ignored > "$WORK/before-model-status.txt"
+      - name: Generate and validate CLEAR planning hand-off
+        if: steps.start.outputs.started == 'true'
+        env:
+          ISSUE: ${{ inputs.issue_number }}
+          WORK: ${{ runner.temp }}/agent-planning
+          FALLBACK: ${{ inputs.fallback }}
+        run: |
+          args=(--issue "$ISSUE" --run-id "$GITHUB_RUN_ID" --prompt-file "$WORK/prompt.md" --output "$WORK/planning.clear")
+          if [ "$FALLBACK" = true ]; then
+            args+=(--fallback)
+          fi
+          python3 .agents/scripts/run_clear.py "${args[@]}"
+      - name: Verify model made no repository changes
+        if: steps.start.outputs.started == 'true'
+        env:
+          WORK: ${{ runner.temp }}/agent-planning
+        run: |
+          git status --porcelain --ignored > "$WORK/after-model-status.txt"
+          diff "$WORK/before-model-status.txt" "$WORK/after-model-status.txt"
+      - name: Publish validated planning hand-off
+        if: steps.start.outputs.started == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE: ${{ inputs.issue_number }}
+          WORK: ${{ runner.temp }}/agent-planning
+          FALLBACK: ${{ inputs.fallback }}
+        run: |
+          args=(--issue "$ISSUE" --handoff-file "$WORK/planning.clear" --output-dir "$WORK")
+          if [ "$FALLBACK" = true ]; then
+            args+=(--fallback)
+          fi
+          python3 .agents/scripts/issue_handoff.py publish "${args[@]}"
+      - name: Finish planning run
+        if: always() && steps.start.outputs.started == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE: ${{ inputs.issue_number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OUTCOME: ${{ job.status == 'success' && 'success' || 'failure' }}
+        run: python3 .agents/scripts/issue_handoff.py finish --issue "$ISSUE" --run-url "$RUN_URL" --outcome "$OUTCOME"
