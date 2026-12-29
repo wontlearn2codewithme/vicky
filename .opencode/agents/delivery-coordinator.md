@@ -36,6 +36,9 @@ permissions:
   - action: shell
     resource: "*"
     effect: deny
+  - action: external_directory
+    resource: "*"
+    effect: deny
 ---
 
 You are Vicky's Delivery coordinator for the planning stage.

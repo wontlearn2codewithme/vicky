@@ -8,7 +8,7 @@ Complete the repository [prerequisites and install steps](../README.md#install-a
 
 - `AGENTS.md`: Vicky's canonical project rules.
 - `.agents/skills/` and `skills-lock.json`: selected official Flutter and Dart skills with full source-commit pins.
-- `opencode.jsonc`: the primary coordinator model and local/remote MCP servers.
+- `opencode.jsonc`: the local/remote MCP servers.
 - `.opencode/agents/`: specialist planning roles and the restricted delivery coordinator.
 - `.agents/scripts/local_planning.py`: the direct local planning entry point.
 - `.agents/clear/` and `.agents/scripts/`: the pinned CLEAR checker, Vicky vocabulary, fixtures, and validated issue hand-off scripts.
@@ -134,6 +134,7 @@ Reviewed on 2026-12-26; planning-workflow sources added and reviewed on 2026-12-
 | `github/awesome-copilot` | `72b50b3a8e3730d0d4f715cb8202740894414f74` |
 | Skills CLI | 1.12.2 (requires Node.js 22.20.0 or newer) |
 | OpenCode CLI for Actions | 2.5.1 |
+| actionlint | 1.7.12; archive SHA-256 pinned in `.github/workflows/agent-planning.yml` |
 | CLEAR checker / specification | Checker 0.4.0 with v0.3 statement rules; source hashes in `.agents/clear/SHA256SUMS` |
 | OpenCode Console OIDC | `vicky-agents` environment; reviewed 2026-12-28 |
 | `skills_lint` | 0.5.5 |

@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: agent-issue-${{ github.event.issue.number || inputs.issue_number || github.ref }}-planning
+  group: agent-issue-${{ inputs.issue_number || github.ref }}-planning
   cancel-in-progress: false
 
 jobs:
@@ -86,7 +86,7 @@ jobs:
         id: start
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ISSUE: ${{ github.event.issue.number || inputs.issue_number }}
+          ISSUE: ${{ inputs.issue_number }}
           WORK: ${{ runner.temp }}/agent-planning
         run: python3 .agents/scripts/issue_handoff.py start --issue "$ISSUE" --output-dir "$WORK"
       - name: Disable unused Dart MCP for the planning runner
@@ -117,7 +117,7 @@ jobs:
       - name: Build planning prompt
         if: steps.start.outputs.started == 'true'
         env:
-          ISSUE: ${{ github.event.issue.number || inputs.issue_number }}
+          ISSUE: ${{ inputs.issue_number }}
           WORK: ${{ runner.temp }}/agent-planning
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: python3 .agents/scripts/planning_prompt.py --issue "$ISSUE" --run-id "$GITHUB_RUN_ID" --run-url "$RUN_URL" --issue-json "$WORK/issue.json" --output "$WORK/prompt.md"
@@ -129,7 +129,7 @@ jobs:
       - name: Generate and validate CLEAR planning hand-off
         if: steps.start.outputs.started == 'true'
         env:
-          ISSUE: ${{ github.event.issue.number || inputs.issue_number }}
+          ISSUE: ${{ inputs.issue_number }}
           WORK: ${{ runner.temp }}/agent-planning
           FALLBACK: ${{ inputs.fallback }}
         run: |
@@ -149,7 +149,7 @@ jobs:
         if: steps.start.outputs.started == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ISSUE: ${{ github.event.issue.number || inputs.issue_number }}
+          ISSUE: ${{ inputs.issue_number }}
           WORK: ${{ runner.temp }}/agent-planning
           FALLBACK: ${{ inputs.fallback }}
         run: |
@@ -162,7 +162,7 @@ jobs:
         if: always() && steps.start.outputs.started == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ISSUE: ${{ github.event.issue.number || inputs.issue_number }}
+          ISSUE: ${{ inputs.issue_number }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           OUTCOME: ${{ job.status == 'success' && 'success' || 'failure' }}
         run: python3 .agents/scripts/issue_handoff.py finish --issue "$ISSUE" --run-url "$RUN_URL" --outcome "$OUTCOME"

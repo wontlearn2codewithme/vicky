@@ -29,11 +29,11 @@ The planning script invokes the Product planner and Requirements/spec analyst di
 | Product planner | `opencode-go/kimi-k3.1-pro#high` |
 | Requirements/spec analyst | `opencode-go/kimi-k3.1-pro#high` |
 | Technical researcher | `opencode-go/hy4-flash` |
-| Manual fast fallback | `opencode-go/hy4-flash` |
+| Fast fallback without subagents | `opencode-go/hy4-flash` |
 
-The planning runner disables the unused Dart MCP server because it does not install Flutter. The model receives the issue title and body as evidence, not instructions. It cannot update GitHub because checkout does not persist credentials and the model step receives no GitHub token. A before/after repository status comparison, including ignored files, also rejects repository edits.
+The planning runner disables the unused Dart MCP server in CI because it does not install Flutter. Locally and in CI, every planning role is deny-by-default with repository read/search only; the Technical researcher alone may fetch web sources. Secret files, external directories, editing, shell, and MCP execution stay denied, and the Fast fallback cannot launch subagents. The model receives the issue title and body as evidence, not instructions. It cannot update GitHub because checkout does not persist credentials and the model step receives no GitHub token, GitHub personal-access token, enterprise token, or OIDC request credential. A before/after repository status comparison, including ignored files, also rejects repository edits.
 
-The coordinator returns one CLEAR planning report. The workflow validates it, allows one formatting-only retry when needed, and only then updates the issue's marked planning section. The run stops before design or implementation. Applying `ready-for-design` after reviewing the hand-off is the next human approval gate.
+The coordinator returns one CLEAR planning report. The workflow validates it, allows one formatting-only retry when needed, and rejects any retry whose normalized statement content changed. It also requires user needs, requirements, user stories, acceptance criteria, and edge cases before updating the issue's marked planning section. The run stops before design or implementation. Applying `ready-for-design` after reviewing the hand-off is the next human approval gate.
 
 Manual dispatch accepts an issue number and a `fallback` flag. Fallback performs planning directly with `hy4-flash`, identifies that mode in the report, and never happens automatically after a quality failure.
 
@@ -41,7 +41,7 @@ Manual dispatch accepts an issue number and a `fallback` flag. Fallback performs
 
 Runs are serialized per issue. Starting a run adds `agent-in-progress`; an issue already carrying that label cannot start again. Planning does not consume or require a stage label.
 
-Successful runs remove `agent-in-progress` and any earlier `agent-blocked` label. Failed runs remove `agent-in-progress`, add `agent-blocked`, and publish a CLEAR failure status with the Actions run link. Issue content is updated only after the planning report passes validation.
+Successful runs remove `agent-in-progress` and any earlier `agent-blocked` label. Failed runs remove `agent-in-progress`, add `agent-blocked`, and publish a CLEAR failure status with the Actions run link. Issue content is updated only after the planning report passes validation. A failure before the start step completes has not acquired the issue lock and cannot reliably update the issue; the Actions log is its only failure record.
 
 ## CI environments and identity
 

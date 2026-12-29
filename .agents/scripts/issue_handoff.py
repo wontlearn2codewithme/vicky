@@ -10,7 +10,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from run_clear import envelope, report_warnings, validate
+from run_clear import FALLBACK_STATEMENT, envelope, report_warnings, validate, validate_planning_content
 
 START = "<!-- agent:planning:start -->"
 END = "<!-- agent:planning:end -->"
@@ -23,6 +23,8 @@ def should_start(labels: set[str]) -> bool:
 
 
 def upsert_handoff(body: str, handoff: str) -> str:
+    if START in handoff or END in handoff:
+        raise ValueError("The hand-off contains a reserved planning marker")
     block = f"{START}\n{handoff.strip()}\n{END}"
     has_start = START in body
     has_end = END in body
@@ -51,7 +53,13 @@ def set_output(name: str, value: str) -> None:
             stream.write(f"{name}={value}\n")
 
 
+def validate_issue_number(issue: str) -> None:
+    if not issue.isascii() or not issue.isdigit() or int(issue) < 1 or str(int(issue)) != issue:
+        raise ValueError("The issue must be a canonical positive decimal number")
+
+
 def issue_view(issue: str) -> dict:
+    validate_issue_number(issue)
     current = json.loads(gh("issue", "view", issue, "--json", "body,labels,number,title"))
     current["body"] = current.get("body") or ""
     return current
@@ -75,7 +83,6 @@ def start(issue: str, output_dir: Path) -> None:
         return
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "issue.json").write_text(json.dumps(current))
-    (output_dir / "issue-body.md").write_text(current["body"])
     set_output("started", "true")
     args = ["issue", "edit", issue, "--add-label", RUNNING]
     if BLOCKED in labels:
@@ -94,11 +101,17 @@ def status_message(issue: str, run_url: str, outcome: str) -> str:
             f"[FACT] The planning workflow outcome is failure. [src:{run_url}]\n"
             f"[FACT] The issue requires human inspection before another planning attempt. [src:issue-{issue}]"
         )
+    header = envelope(
+        "delivery-coordinator",
+        "repository-maintainers",
+        "REPORT",
+        f"issue-{issue}-run-{os.environ['GITHUB_RUN_ID']}",
+    )
     return (
-        "FROM: delivery-coordinator\n"
-        "TO: repository-maintainers\n"
-        "INTENT: REPORT\n"
-        f"REF: issue-{issue}-run-{os.environ['GITHUB_RUN_ID']}\n\n"
+        f"FROM: {header['FROM']}\n"
+        f"TO: {header['TO']}\n"
+        f"INTENT: {header['INTENT']}\n"
+        f"REF: {header['REF']}\n\n"
         f"{statements}"
     )
 
@@ -110,7 +123,7 @@ def validate_publication(message: str, issue: str, run_id: str, fallback: bool =
         "REPORT",
         f"issue-{issue}-run-{run_id}",
     )
-    required = (f"[FACT] The execution mode is fast-fallback. [src:issue-{issue}]",) if fallback else ()
+    required = (FALLBACK_STATEMENT.format(issue=issue),) if fallback else ()
     return validate(message, expected, required)
 
 
@@ -119,6 +132,7 @@ def publish(issue: str, handoff_file: Path, output_dir: Path, fallback: bool = F
     result = validate_publication(handoff, issue, os.environ["GITHUB_RUN_ID"], fallback)
     if result.verdict != "PASS":
         raise ValueError("Refusing to publish an invalid CLEAR hand-off")
+    validate_planning_content(handoff)
     report_warnings(result)
     updated = upsert_handoff(issue_view(issue)["body"], handoff)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -128,6 +142,7 @@ def publish(issue: str, handoff_file: Path, output_dir: Path, fallback: bool = F
 
 
 def finish(issue: str, run_url: str, outcome: str) -> None:
+    validate_issue_number(issue)
     message = status_message(issue, run_url, outcome)
     result = validate_publication(message, issue, os.environ["GITHUB_RUN_ID"])
     if result.verdict != "PASS":
