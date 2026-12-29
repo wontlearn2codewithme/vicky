@@ -24,6 +24,7 @@ VOCABULARY = clear_check.load_vocabulary(str(CLEAR_DIR / "vicky.yaml"))
 
 COORDINATOR_MODEL = "opencode-go/qwen4-max#high"
 FALLBACK_MODEL = "opencode-go/hy4-flash"
+FALLBACK_STATEMENT = "[FACT] The execution mode is fast-fallback. [src:issue-{issue}]"
 ROLE_MODELS = {
     "product-planner": "opencode-go/kimi-k3.1-pro#high",
     "requirements-spec-analyst": "opencode-go/kimi-k3.1-pro#high",
@@ -101,10 +102,45 @@ def report_warnings(result) -> None:
         print(clear_check.format_report(result), file=sys.stderr)
 
 
+def validate_planning_content(message: str) -> None:
+    statements = [
+        statement.body.casefold()
+        for statement in clear_check.parse_message(message).statements
+        if statement.type in {"FACT", "INFER"}
+        and not re.search(
+            r"^[^:]*:\s*(?:no|none|not|without|missing|omitted|absent|excluded)\b"
+            r"[^.]*\b(?:included|documented|provided|present|covered)\b",
+            statement.body.casefold(),
+        )
+    ]
+    required = {
+        "user needs": r"^user needs?\s*:",
+        "requirements": r"^requirements?\s*:",
+        "user stories": r"^user stor(?:y|ies)\s*:",
+        "acceptance criteria": r"^acceptance criteria\s*:",
+        "edge cases": r"^edge cases?\s*:",
+    }
+    missing = [
+        label
+        for label, pattern in required.items()
+        if not any(re.search(pattern, statement) for statement in statements)
+    ]
+    if missing:
+        raise ValueError(f"Missing planning content: {', '.join(missing)}")
+
+
 def run_opencode(agent: str, prompt: str, model: str, cwd: Path) -> str:
     env = os.environ.copy()
-    env.pop("GH_TOKEN", None)
-    env.pop("GITHUB_TOKEN", None)
+    for name in (
+        "GH_TOKEN",
+        "GITHUB_TOKEN",
+        "GITHUB_PERSONAL_ACCESS_TOKEN",
+        "GH_ENTERPRISE_TOKEN",
+        "GITHUB_ENTERPRISE_TOKEN",
+        "ACTIONS_ID_TOKEN_REQUEST_TOKEN",
+        "ACTIONS_ID_TOKEN_REQUEST_URL",
+    ):
+        env.pop(name, None)
     result = subprocess.run(
         [
             "opencode",
@@ -131,6 +167,13 @@ def run_opencode(agent: str, prompt: str, model: str, cwd: Path) -> str:
 
 
 Runner = Callable[[str, str, str, Path], str]
+
+
+def _statement_signature(message: str) -> list[tuple[str, str]]:
+    return [
+        (statement.type, re.sub(r"\s+", " ", statement.raw.strip()).casefold())
+        for statement in clear_check.parse_message(message).statements
+    ]
 
 
 def produce_clear(
@@ -167,6 +210,8 @@ def produce_clear(
     second = extract_clear(runner(agent, repair_prompt, model, cwd))
     second_result = validate(second, expected, required_one_of)
     if second_result.verdict == "PASS":
+        if _statement_signature(first) != _statement_signature(second):
+            raise ValueError("The formatting retry changed statement content")
         print(f"Validated {agent} after formatting retry", file=sys.stderr)
         report_warnings(second_result)
         return second
@@ -184,13 +229,13 @@ def run_planning(
     ref = f"issue-{issue}-run-{run_id}"
     coordinator_envelope = envelope("delivery-coordinator", "repository-maintainers", "REPORT", ref)
     if fallback:
-        statement = f"[FACT] The execution mode is fast-fallback. [src:issue-{issue}]"
+        statement = FALLBACK_STATEMENT.format(issue=issue)
         prompt = (
             f"{base_prompt}\n\nAct as the Fast fallback and perform every planning task yourself without subagents. "
             f"Include this exact statement: {statement}"
         )
-        return produce_clear(
-            "delivery-coordinator",
+        message = produce_clear(
+            "fast-fallback",
             prompt,
             FALLBACK_MODEL,
             cwd,
@@ -198,6 +243,8 @@ def run_planning(
             (statement,),
             runner,
         )
+        validate_planning_content(message)
+        return message
 
     required = f"[FACT] The technical research status is required. [src:issue-{issue}]"
     not_required = f"[FACT] The technical research status is not-required. [src:issue-{issue}]"
@@ -231,7 +278,7 @@ def run_planning(
         envelope("requirements-spec-analyst", "delivery-coordinator", "REPORT", ref),
         runner=runner,
     )
-    return produce_clear(
+    message = produce_clear(
         "delivery-coordinator",
         f"{base_prompt}\n\nConsolidate these validated specialist hand-offs into the final planning report. Do not invoke more agents.\n\nProduct direction:\n{product}\n\nResearch:\n{research or 'Not requested.'}\n\nRequirements:\n{requirements}",
         COORDINATOR_MODEL,
@@ -239,6 +286,8 @@ def run_planning(
         coordinator_envelope,
         runner=runner,
     )
+    validate_planning_content(message)
+    return message
 
 
 def main() -> int:

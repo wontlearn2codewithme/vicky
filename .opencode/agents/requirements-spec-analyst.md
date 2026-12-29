@@ -3,6 +3,24 @@ description: Converts product decisions into requirements, user stories, accepta
 mode: all
 model: opencode-go/kimi-k3.1-pro#high
 permissions:
+  - action: "*"
+    resource: "*"
+    effect: deny
+  - action: read
+    resource: "*"
+    effect: allow
+  - action: read
+    resource: "*.env"
+    effect: deny
+  - action: read
+    resource: "*.env.*"
+    effect: deny
+  - action: read
+    resource: "*.env.example"
+    effect: allow
+  - action: glob
+    resource: "*"
+    effect: allow
   - action: edit
     resource: "*"
     effect: deny

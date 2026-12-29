@@ -118,9 +118,5 @@ glossary:
     aliases: [generated app]
   GitHub issue:
     aliases: [ticket]
-  GitHub label:
-    aliases: [git tag]
   OpenPencil:
     aliases: [Penpot, pen.dev Pencil]
-  vicky-agents:
-    aliases: [development environment]

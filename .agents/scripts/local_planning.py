@@ -8,6 +8,7 @@ import json
 import subprocess
 import time
 
+from issue_handoff import validate_issue_number
 from planning_prompt import build_prompt
 from run_clear import run_planning
 
@@ -17,8 +18,7 @@ def main() -> None:
     parser.add_argument("issue")
     parser.add_argument("--fallback", action="store_true")
     args = parser.parse_args()
-    if not args.issue.isdigit():
-        raise ValueError("The issue must be a numeric GitHub issue number")
+    validate_issue_number(args.issue)
     current = json.loads(
         subprocess.check_output(
             ["gh", "issue", "view", args.issue, "--json", "body,title,url"],

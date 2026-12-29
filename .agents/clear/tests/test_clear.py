@@ -3,6 +3,7 @@ import io
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -17,8 +18,10 @@ from run_clear import (  # noqa: E402
     envelope,
     extract_clear,
     produce_clear,
+    run_opencode,
     run_planning,
     validate,
+    validate_planning_content,
 )
 import issue_handoff  # noqa: E402
 from issue_handoff import (  # noqa: E402
@@ -36,7 +39,14 @@ FINAL_ENVELOPE = envelope("delivery-coordinator", "repository-maintainers", "REP
 
 def message_for(agent: str, extra: str = "") -> str:
     recipient = "repository-maintainers" if agent == "delivery-coordinator" else "delivery-coordinator"
-    statements = "[FACT] The planning hand-off contains testable acceptance criteria. [src:issue-51]"
+    statements = (
+        "[FACT] The planning hand-off contains testable acceptance criteria. [src:issue-51]\n"
+        "[INFER:HIGH] User need: maintainers need validated planning evidence. [src:issue-51]\n"
+        "[INFER:HIGH] Requirement: preserve human approval gates. [src:issue-51]\n"
+        "[INFER:HIGH] User story: a maintainer reviews requirements before execution. [src:issue-51]\n"
+        "[INFER:HIGH] Acceptance criteria: planning output remains testable. [src:issue-51]\n"
+        "[INFER:HIGH] Edge cases: missing dependencies block execution. [src:issue-51]"
+    )
     if extra:
         statements += f"\n{extra}"
     return (
@@ -56,6 +66,58 @@ class ClearTests(unittest.TestCase):
         self.assertEqual(result.verdict, "FAIL")
         self.assertIn("CL-X1", {finding.rule for finding in result.findings})
 
+    def test_planning_content_requires_all_promised_categories(self):
+        incomplete = (
+            "FROM: delivery-coordinator\n"
+            "TO: repository-maintainers\n"
+            "INTENT: REPORT\n"
+            f"REF: {REF}\n\n"
+            "[FACT] The planning hand-off contains testable acceptance criteria. [src:issue-51]"
+        )
+        with self.assertRaisesRegex(
+            ValueError, "user needs, requirements, user stories, acceptance criteria, edge cases"
+        ):
+            validate_planning_content(incomplete)
+
+    def test_planning_content_accepts_plural_category_labels(self):
+        message = message_for("delivery-coordinator")
+        message = message.replace("User need:", "User needs:")
+        message = message.replace("Requirement:", "Requirements:")
+        message = message.replace("User story:", "User stories:")
+        message = message.replace("Edge cases:", "Edge case:")
+        validate_planning_content(message)
+
+    def test_planning_content_rejects_acceptance_aliases_and_labeled_omissions(self):
+        acceptance_alias = message_for("delivery-coordinator").replace(
+            "Acceptance criteria:", "Acceptance activation:"
+        )
+        with self.assertRaisesRegex(ValueError, "acceptance criteria"):
+            validate_planning_content(acceptance_alias)
+
+        omission = message_for("delivery-coordinator").replace(
+            "User need: maintainers need validated planning evidence.",
+            "User needs: no user needs are included.",
+        )
+        with self.assertRaisesRegex(ValueError, "user needs"):
+            validate_planning_content(omission)
+
+    def test_planning_content_rejects_negation_and_quoted_keywords(self):
+        statements = (
+            "[FACT] No user need, requirement, user story, acceptance criteria, or edge case is included. [src:issue-51]",
+            "[QUOTE] User need: requirement, user story, acceptance criteria, and edge cases. [src:issue-51]",
+        )
+        for statement in statements:
+            with self.subTest(statement=statement):
+                message = (
+                    "FROM: delivery-coordinator\n"
+                    "TO: repository-maintainers\n"
+                    "INTENT: REPORT\n"
+                    f"REF: {REF}\n\n"
+                    f"{statement}"
+                )
+                with self.assertRaisesRegex(ValueError, "Missing planning content"):
+                    validate_planning_content(message)
+
     def test_quantified_task_scores_validate(self):
         message = message_for(
             "requirements-spec-analyst",
@@ -65,10 +127,36 @@ class ClearTests(unittest.TestCase):
         )
         self.assertEqual(validate(message).verdict, "PASS")
 
+    def test_environment_and_git_tag_facts_use_distinct_vocabulary(self):
+        message = message_for(
+            "delivery-coordinator",
+            "[FACT] The development environment holds Supabase deployment secrets. [src:docs/agent-workflows.md]\n"
+            "[FACT] Changing a git tag never starts an agent. [src:docs/agent-workflows.md]",
+        )
+        self.assertEqual(validate(message).verdict, "PASS")
+
     def test_extracts_text_event_from_ndjson(self):
         expected = message_for("delivery-coordinator")
         output = json.dumps({"type": "text", "part": {"text": expected}})
         self.assertEqual(extract_clear(output), expected.strip())
+
+    def test_model_process_drops_github_and_oidc_credentials(self):
+        secrets = {
+            "GH_TOKEN": "github-token",
+            "GITHUB_TOKEN": "github-token",
+            "GITHUB_PERSONAL_ACCESS_TOKEN": "github-token",
+            "GH_ENTERPRISE_TOKEN": "github-token",
+            "GITHUB_ENTERPRISE_TOKEN": "github-token",
+            "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "oidc-request-token",
+            "ACTIONS_ID_TOKEN_REQUEST_URL": "https://example.test/oidc",
+        }
+        completed = subprocess.CompletedProcess([], 0, stdout=message_for("delivery-coordinator"), stderr="")
+        with mock.patch.dict(os.environ, secrets), mock.patch("run_clear.subprocess.run", return_value=completed) as run:
+            run_opencode("delivery-coordinator", "prompt", COORDINATOR_MODEL, ROOT)
+
+        environment = run.call_args.kwargs["env"]
+        for name in secrets:
+            self.assertFalse(name in environment, name)
 
     def test_retry_preserves_original_prompt_and_raw_response(self):
         valid = message_for("delivery-coordinator")
@@ -76,7 +164,7 @@ class ClearTests(unittest.TestCase):
 
         def runner(agent, prompt, model, cwd):
             calls.append(prompt)
-            return "not clear" if len(calls) == 1 else valid
+            return valid.replace("TO: repository-maintainers", "TO: wrong-recipient") if len(calls) == 1 else valid
 
         result = produce_clear(
             "delivery-coordinator", "original planning prompt", COORDINATOR_MODEL, ROOT, FINAL_ENVELOPE, runner=runner
@@ -84,7 +172,25 @@ class ClearTests(unittest.TestCase):
         self.assertEqual(result, valid.strip())
         self.assertEqual(len(calls), 2)
         self.assertIn("original planning prompt", calls[1])
-        self.assertIn("not clear", calls[1])
+        self.assertIn("wrong-recipient", calls[1])
+
+    def test_retry_cannot_regenerate_or_change_statement_content(self):
+        valid = message_for("delivery-coordinator")
+        changed = valid.replace("TO: repository-maintainers", "TO: wrong-recipient").replace(
+            "The planning hand-off contains testable acceptance criteria.", "Original planning fact."
+        )
+        for original in ("not clear", changed):
+            with self.subTest(original=original):
+                calls = []
+
+                def runner(agent, prompt, model, cwd):
+                    calls.append(prompt)
+                    return original if len(calls) == 1 else valid
+
+                with self.assertRaisesRegex(ValueError, "changed statement content"):
+                    produce_clear(
+                        "delivery-coordinator", "prompt", COORDINATOR_MODEL, ROOT, FINAL_ENVELOPE, runner=runner
+                    )
 
     def test_second_invalid_message_is_not_published(self):
         with self.assertRaises(ValueError):
@@ -211,7 +317,7 @@ class PlanningPipelineTests(unittest.TestCase):
             )
 
         run_planning(ISSUE, RUN_ID, "plan", ROOT, fallback=True, runner=runner)
-        self.assertEqual(calls, [("delivery-coordinator", FALLBACK_MODEL)])
+        self.assertEqual(calls, [("fast-fallback", FALLBACK_MODEL)])
 
 
 class PlanningPromptTests(unittest.TestCase):
@@ -226,6 +332,13 @@ class PlanningPromptTests(unittest.TestCase):
         self.assertIn("docs/agents/quantified-tasks.md", prompt)
         self.assertIn("Never silently update canonical scores or approved Impact and Gravity", prompt)
         self.assertIn("deterministic code owns calculations", prompt)
+
+    def test_prompt_states_clear_limits_and_consolidation(self):
+        prompt = build_prompt("56", "Synthetic title", "Issue body", "local-1", "https://example.test/run")
+        self.assertIn("40 statements", prompt)
+        self.assertIn("25 words", prompt)
+        self.assertIn("16 KB", prompt)
+        self.assertIn("Consolidate", prompt)
 
 
 class IssueHandoffTests(unittest.TestCase):
@@ -263,6 +376,62 @@ class IssueHandoffTests(unittest.TestCase):
     def test_incomplete_markers_fail_closed(self):
         with self.assertRaises(ValueError):
             upsert_handoff("<!-- agent:planning:start -->", "message")
+
+    def test_handoff_cannot_inject_planning_markers(self):
+        for marker in ("<!-- agent:planning:start -->", "<!-- agent:planning:end -->"):
+            with self.subTest(marker=marker), self.assertRaisesRegex(ValueError, "marker"):
+                upsert_handoff("", f"Validated hand-off\n{marker}")
+
+    def test_publish_rejects_invalid_handoff_without_calling_github(self):
+        with tempfile.TemporaryDirectory() as directory:
+            handoff = Path(directory) / "invalid.clear"
+            handoff.write_text("not a CLEAR hand-off")
+            with (
+                mock.patch.dict(os.environ, {"GITHUB_RUN_ID": RUN_ID}),
+                mock.patch.object(issue_handoff, "gh") as gh,
+                self.assertRaisesRegex(ValueError, "Refusing to publish"),
+            ):
+                issue_handoff.publish(ISSUE, handoff, Path(directory))
+            gh.assert_not_called()
+
+    def test_publish_rejects_incomplete_planning_content_without_github_access(self):
+        incomplete = (
+            "FROM: delivery-coordinator\n"
+            "TO: repository-maintainers\n"
+            "INTENT: REPORT\n"
+            f"REF: {REF}\n\n"
+            "[FACT] The planning hand-off contains testable acceptance criteria. [src:issue-51]"
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            handoff = Path(directory) / "incomplete.clear"
+            handoff.write_text(incomplete)
+            with (
+                mock.patch.dict(os.environ, {"GITHUB_RUN_ID": RUN_ID}),
+                mock.patch.object(issue_handoff, "gh") as gh,
+                self.assertRaisesRegex(ValueError, "Missing planning content"),
+            ):
+                issue_handoff.publish(ISSUE, handoff, Path(directory))
+            gh.assert_not_called()
+
+    def test_authorize_requires_write_permission(self):
+        environment = {"GITHUB_REPOSITORY": "wontlearn2codewithme/vicky", "GITHUB_ACTOR": "maintainer"}
+        for permission in ("read", "triage"):
+            with self.subTest(permission=permission), mock.patch.dict(os.environ, environment):
+                with mock.patch.object(issue_handoff, "gh", return_value=f"{permission}\n"):
+                    with self.assertRaises(PermissionError):
+                        issue_handoff.authorize()
+        for permission in ("write", "maintain", "admin"):
+            with self.subTest(permission=permission), mock.patch.dict(os.environ, environment):
+                with mock.patch.object(issue_handoff, "gh", return_value=f"{permission}\n"):
+                    issue_handoff.authorize()
+
+    def test_start_rejects_noncanonical_issue_numbers_before_github_access(self):
+        for issue in ("051", "0", " 51", "https://example.test/issues/51"):
+            with self.subTest(issue=issue), tempfile.TemporaryDirectory() as directory:
+                with mock.patch.object(issue_handoff, "gh") as gh:
+                    with self.assertRaisesRegex(ValueError, "canonical positive decimal"):
+                        issue_handoff.start(issue, Path(directory))
+                gh.assert_not_called()
 
     def test_publication_requires_final_envelope(self):
         self.assertEqual(validate_publication(message_for("delivery-coordinator"), ISSUE, RUN_ID).verdict, "PASS")

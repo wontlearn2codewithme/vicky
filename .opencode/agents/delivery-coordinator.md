@@ -21,9 +21,6 @@ permissions:
   - action: glob
     resource: "*"
     effect: allow
-  - action: grep
-    resource: "*"
-    effect: allow
   - action: subagent
     resource: "product-planner"
     effect: allow
@@ -34,6 +31,9 @@ permissions:
     resource: "technical-researcher"
     effect: allow
   - action: shell
+    resource: "*"
+    effect: deny
+  - action: external_directory
     resource: "*"
     effect: deny
 ---
