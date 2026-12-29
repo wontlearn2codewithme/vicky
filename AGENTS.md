@@ -15,6 +15,13 @@
   - `fvm flutter test test`
 - When launching Flutter for MCP runtime inspection, pass `--print-dtd`. Hot reload UI and simple-method changes under `lib/`; hot restart after changing `main()`, state initialization, or global/static state.
 
+## Agent delivery workflows
+
+- Read [docs/agent-workflows.md](docs/agent-workflows.md) before changing issue-driven agents, labels, CI identity, or CLEAR communication.
+- Planning runs only through explicit maintainer dispatch. Future implementation stages use GitHub issue labels, not Git tags, and wait for their implementation tickets.
+- Agent jobs use the `vicky-agents` GitHub environment for short-lived OIDC model credentials. The `development` environment remains dedicated to Supabase deployment secrets.
+- Validate agent-authored hand-offs with the Vicky CLEAR vocabulary before publishing. Never let model output directly update issues, branches, or pull requests.
+
 ## Product boundaries
 
 - Localize user-facing workflows in English, Dutch, and French, use EUR, and check accessibility. Every Generated surface needs an accessible, localized Direct Flutter fallback.

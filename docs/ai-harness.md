@@ -8,7 +8,10 @@ Complete the repository [prerequisites and install steps](../README.md#install-a
 
 - `AGENTS.md`: Vicky's canonical project rules.
 - `.agents/skills/` and `skills-lock.json`: selected official Flutter and Dart skills with full source-commit pins.
-- `opencode.jsonc`: the local Dart/Flutter MCP server and remote Developer Knowledge MCP server.
+- `opencode.jsonc`: the local/remote MCP servers.
+- `.opencode/agents/`: specialist planning roles and the restricted delivery coordinator.
+- `.agents/scripts/local_planning.py`: the direct local planning entry point.
+- `.agents/clear/` and `.agents/scripts/`: the pinned CLEAR checker, Vicky vocabulary, fixtures, and validated issue hand-off scripts.
 - `skills_lint.yaml`: repository-skill validation rules.
 
 Restore or verify the locked skills from the repository root:
@@ -90,6 +93,23 @@ For Herdr itself, confirm `HERDR_ENV=1`, invoke the `herdr` skill for a read-onl
 
 On 2026-12-26, a fresh OpenCode 2.5.1 TUI inside Herdr 0.9.5 completed all five MCP checks: analysis returned no errors, `SupabaseConfig` resolved to the expected file, formatting reported zero changes, all 7 tests passed through `run_tests`, and Developer Knowledge returned the official accessibility-testing guide. The Herdr skill loaded with `HERDR_ENV=1`, and Herdr recorded the OpenCode native session ID and completion state. Native session restoration was not restarted or tested.
 
+## Issue-driven planning and CI identity
+
+[Agent delivery workflows](agent-workflows.md) defines manual planning, implementation labels, role models, CLEAR validation, concurrency, and human approval gates. Planning runs only through explicit maintainer dispatch; design and implementation labels remain reserved for #52 and #53.
+
+Agent model calls use the `vicky-agents` GitHub environment and short-lived OIDC tokens from the workflow's **Sign in to OpenCode** step. No long-lived OpenCode API key or Supabase deployment secret belongs in that environment. The existing `development` environment remains dedicated to Supabase deployment and its credentials.
+
+Run the deterministic planning checks from the repository root:
+
+```sh
+python3 -m pip install --requirement .agents/clear/requirements.txt
+shasum -a 256 -c .agents/clear/SHA256SUMS
+python3 -m unittest discover -s .agents/clear/tests -v
+opencode debug agents
+```
+
+The Actions validation job runs the same checks without model credentials. The separate planning job runs only through manual dispatch, requires `id-token: write`, `contents: read`, and `issues: write`, and publishes only validated CLEAR output.
+
 ## Accessibility workflow
 
 OpenCode has no official specialized Flutter Accessibility agent in this setup. Vicky instead uses:
@@ -102,7 +122,7 @@ This workflow provides repeatable checks, not the isolated specialized-agent exp
 
 ## Source and instruction review
 
-Reviewed on 2026-12-26:
+Reviewed on 2026-12-26; planning-workflow sources added and reviewed on 2026-12-28:
 
 | Source | Pin or current revision |
 |---|---|
@@ -113,6 +133,10 @@ Reviewed on 2026-12-26:
 | `herdrdev/herdr` | `2ecf19a92fc3a7fff75b6ce3655ef04f4625ec01` (`v0.9.5`) |
 | `github/awesome-copilot` | `72b50b3a8e3730d0d4f715cb8202740894414f74` |
 | Skills CLI | 1.12.2 (requires Node.js 22.20.0 or newer) |
+| OpenCode CLI for Actions | 2.5.1 |
+| actionlint | 1.7.12; archive SHA-256 pinned in `.github/workflows/agent-planning.yml` |
+| CLEAR checker / specification | Checker 0.4.0 with v0.3 statement rules; source hashes in `.agents/clear/SHA256SUMS` |
+| OpenCode Console OIDC | `vicky-agents` environment; reviewed 2026-12-28 |
 | `skills_lint` | 0.5.5 |
 | Effective Dart | Dart 3.14 page, last updated 2026-12-11 |
 | Flutter architecture recommendations | Flutter 3.50 page, last updated 2026-11-20 |

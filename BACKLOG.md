@@ -37,7 +37,7 @@ Issue #27 selected the extraction direction (#46) and the A2UI hosting topology 
 
 | Milestone | Issues | Outcome |
 |---|---|---|
-| **M1 — Foundation and binding decisions** | #1, #2, #27, #28, #38; #29–#31 under #1; #41–#42 under #2 | Runnable Flutter/Supabase foundation, canonical glossary and ADR, AI development harness, EU environments, extraction direction, A2UI A/B hosting decision, and design contracts |
+| **M1 — Foundation and binding decisions** | #1, #2, #27, #28, #38, #50; #29–#31 under #1; #41–#42 under #2; #51–#55 under #50 | Runnable Flutter/Supabase foundation, canonical glossary and ADR, AI development harness, EU environments, extraction direction, A2UI A/B hosting decision, design contracts, and specialist delivery workflows |
 | **M2 — Secure Household shell** | #3–#5, #32 | Authenticated Owner/Member access, one-Household membership, five-person limit, membership lifecycle and audit, Household RLS/private storage, and localized Expenses navigation |
 | **M3 — Complete Direct Household product** | #6–#15 | Shared manual and extracted Expenses, explicit review/confirmation, fixed categories, deterministic metrics, one shared list, Refunds, and recurrence |
 | **M4 — Optional Vicky Agent** | #33–#36 | Manual entitlement and per-Member opt-in, contextual A2UI panel, private conversations, grounded reads/drafts, guarded writes, Activity entries, and undo |
@@ -52,6 +52,7 @@ Issue #27 selected the extraction direction (#46) and the A2UI hosting topology 
 | #27 | M1 | Compare extraction providers and spike the two A2UI hosting options |
 | #28 | M1 | Establish the Vicky design system and agent-panel foundations |
 | #38 | M1 | Establish the Flutter and Dart AI development harness |
+| #50 | M1 | Establish the Vicky specialist agent delivery workflow |
 | #3 | M2 | Implement household expense schema, private storage, and RLS |
 | #4 | M2 | Add member authentication and household-aware sessions |
 | #5 | M2 | Build the localized household Android shell with Expenses navigation |
@@ -81,6 +82,8 @@ Issue #27 selected the extraction direction (#46) and the A2UI hosting topology 
 #29, #30, and #31 are implementation tasks under #1. They preserve the pinned Flutter application, local Supabase, and GitHub Actions foundation specification.
 
 #41 and #42 are implementation tasks under #2. They link the hosted Frankfurt development project, separate local/dev/future-prod configuration, and configure CI deployment and Edge Function secrets. Provider-specific credential management and timeouts stay in #27, #9, and #35.
+
+#51–#55 are implementation tasks under #50. They add the CLEAR planning hand-off, OpenPencil design workflow, atomic-design pilot, independent PR reviews, and operational/knowledge verification in dependency order. Stage labels are applied only after human approval; ticket publication does not make every sub-issue agent-grabbable automatically.
 
 ## P1 — After Android internal testing
 
